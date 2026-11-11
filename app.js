@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '1.11.0';
+const APP_VERSION = '1.12.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -29,6 +29,7 @@ const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
 const KINDS = { monthly: 'Mensual', extra: 'Paga extra', arrears: 'Atrasos' };
 
 const ICONS = {
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>',
   summary: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
   payslips: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 12.5h7M8.5 16h4.5"/>',
@@ -70,6 +71,7 @@ const SCREENS = [
 // Pantallas que se abren desde el menú ⋯ (no salen en el Resumen ni en la barra inferior).
 const MENU_SCREENS = [
   { key: 'documents', label: 'Documentos', color: '#a3e635' },
+  { key: 'help', label: 'Instrucciones', color: '#2dd4bf' },
 ];
 // Subpantallas: se abren desde otra (parent), a la que vuelve la flecha.
 const SUB_SCREENS = [
@@ -1253,6 +1255,7 @@ function render() {
     : screen === 'sim' ? renderSim()
     : screen === 'proj' ? renderProj()
     : screen === 'evolution' ? renderEvolution()
+    : screen === 'help' ? renderHelp()
     : renderDocuments();
   const dir = navDir;
   navDir = null;
@@ -1286,6 +1289,95 @@ function swapView(el, dir) {
 }
 
 // ---------- Menú ⋯ ----------
+// ---------- Instrucciones de uso ----------
+// Textos fijos (sin datos de usuario). Cada apartado se abre y se cierra tocándolo; los abiertos se
+// recuerdan mientras la app esté abierta (al redibujar no se pliegan).
+const HELP = [
+  { icon: 'lock', title: 'Primeros pasos', items: [
+    '<b>Instálala en el móvil</b> para abrirla como una app más: en el iPhone o iPad, desde Safari, botón Compartir › <b>Añadir a pantalla de inicio</b>; en Android, desde Chrome, menú de los tres puntos › <b>Instalar aplicación</b>. En el ordenador funciona en el navegador.',
+    'Al abrirla se entra con <b>Face ID</b> (o Touch ID, huella o Windows Hello), con un <b>código</b> o sin protección, según lo elegido en <b>⋯ › Nivel de seguridad</b>. Si sales y vuelves en menos de 2 minutos no se vuelve a pedir; <b>⋯ › Bloquear</b> la cierra al momento.',
+    'Las nóminas y sus PDF se guardan <b>en el dispositivo</b>. Para tenerlos en varios (móvil, iPad, ordenador) activa la sincronización en la nube (más abajo).',
+    'La flecha de arriba a la izquierda, o <b>deslizar desde el borde izquierdo</b>, vuelve a la pantalla anterior. El botón de la flecha curva <b>deshace</b> el último cambio y el del <b>ojo</b> oculta todas las cifras (por si alguien mira la pantalla).',
+    'El <b>selector de año</b> de arriba cambia el año de todas las pantallas; se desliza para ver los años anteriores.',
+  ] },
+  { icon: 'users', title: 'Personas y totales', items: [
+    'Cada <b>perfil</b> es una persona con sus nóminas, certificados y declaraciones. «Total» suma a todas.',
+    'Se cambia de perfil con la barra de abajo. Se añaden, renombran y eliminan en <b>⋯ › Administrar perfiles</b>.',
+    'En «Total» las cifras se ven sumadas y no se suben documentos: para subir algo, elige antes la persona.',
+  ] },
+  { icon: 'summary', title: 'Resumen', items: [
+    'Arriba, el <b>neto percibido</b> del año y cuatro cuadros: bruto, retención de IRPF, Seguridad Social y tipo medio de IRPF. Debajo, el reparto del bruto (neto, IRPF, Seguridad Social y otras deducciones).',
+    'Los bloques <b>Nóminas</b>, <b>Conceptos</b>, <b>Evolución</b>, <b>Renta</b> y <b>Proyección</b> abren su pantalla; también se llega a ellas con las pestañas de abajo.',
+  ] },
+  { icon: 'upload', title: 'Subir nóminas', items: [
+    'En <b>Nóminas › Subir nóminas</b> se eligen uno o varios PDF y se leen solos: mes, paga extra, empresa, % de retención, líquido y cada concepto del recibo. La app comprueba que todo suma el líquido impreso.',
+    'Lee las nóminas de <b>Airbus</b> (también las antiguas de EADS-CASA), las que vienen en tabla «Concepto · Importe · Devengado · A deducir» (A3, Sage…) y, de cualquier otra empresa, los totales del recibo oficial. En ese último caso la revisas antes de guardarla.',
+    'Las <b>fotos</b> no se leen: la nómina se mete a mano y la imagen queda adjunta. Si subes una nómina que ya tienes, no se duplica.',
+    'En el mismo botón se pueden elegir el <b>certificado de retenciones</b> y la <b>declaración de la Renta</b>: se reconocen solos y van a Renta.',
+  ] },
+  { icon: 'payslips', title: 'Nóminas y conceptos', items: [
+    '<b>Nóminas</b>: una lista por años (mes, bruto, IRPF y neto). Cada una abre su detalle con devengos, deducciones y el documento original; desde ahí se edita o se elimina.',
+    '<b>Conceptos</b>: cada clave del recibo con un nombre claro (sueldo, pagas, complementos, Seguridad Social, IRPF, plan de pensiones, retribución en especie…) y su suma en el año. Los atrasos muestran de qué meses son.',
+    '<b>Evolución</b>: bruto y neto de cada año, con gráfico y tabla de variaciones. El año en curso se compara con los mismos meses del anterior.',
+  ] },
+  { icon: 'renta', title: 'Renta: certificado y declaración', items: [
+    'La pantalla <b>Renta</b> reúne lo que necesitas para la declaración: rendimientos dinerarios y en especie, aportaciones al plan de pensiones, retenciones, Seguridad Social, cuotas sindicales y atrasos de otros años.',
+    'Al subir el <b>certificado de retenciones</b> de la empresa, se compara casilla a casilla con tus nóminas del año y te dice si cuadra.',
+    'Al subir la <b>declaración presentada</b> (Modelo 100 o el borrador) se ve un resumen: resultado, tipo medio, bases, cuotas y deducciones. También se comprueba con el certificado y con las nóminas. Solo se guardan los importes, nunca nombres, NIF ni direcciones.',
+  ] },
+  { icon: 'sim', title: 'Simulador de la Renta', items: [
+    'En Renta, en los años sin la declaración presentada (siempre en el año en curso), <b>Simular la Renta</b> estima el resultado con tus nóminas y la <b>previsión hasta diciembre</b>.',
+    'Aplica las escalas estatal y de Madrid, los planes de pensiones con sus límites, la compensación de pérdidas pendientes, los mínimos personales de tu última declaración, donativos y ajustes a mano.',
+    'Al tocar <b>Previsión hasta diciembre</b> o <b>Tipo medio</b> se explica cómo se ha calculado, tramo a tramo.',
+  ] },
+  { icon: 'proj', title: 'Proyección del sueldo', items: [
+    'Calcula el bruto y el neto previstos de <b>lo que queda del año y los 5 siguientes</b>, a partir del sueldo fijo de tus últimas nóminas, sin pagos puntuales.',
+    'El <b>lápiz</b> abre los supuestos. Cada año tiene su subida (<b>IPC esperado + variable</b>), el mes desde el que se cobra y si ese mes incluye los <b>atrasos</b> desde enero. El IPC por defecto es la previsión del Banco de España y, después, el 2 % del BCE.',
+    'Cuenta cada año el <b>complemento por resultado</b> (el % de la nómina sobre el sueldo del año anterior, en abril) y el <b>reparto de beneficios</b> (en mayo), con la media de los últimos años; se pueden cambiar, y también añadir otros pagos anuales.',
+    'Al tocar un año se ve el detalle <b>mes a mes</b>, con el bruto y el neto de cada pago.',
+  ] },
+  { icon: 'documents', title: 'Documentos', items: [
+    'En <b>⋯ › Documentos</b> están todos los PDF de nóminas, certificados y declaraciones.',
+    'El visor se amplía con <b>dos dedos</b>, con <b>doble toque</b> o con los botones − / +.',
+  ] },
+  { icon: 'swap', title: 'Vínculo con UnderCTRL', items: [
+    'Si usas UnderCTRL con el mismo usuario en la nube, desde el simulador, <b>Vincular con UnderCTRL</b> une las dos apps; siempre cifrado. Las personas se emparejan por el nombre.',
+    'PayCTRL toma de UnderCTRL los planes de pensiones, las acciones vendidas, los dividendos (con sus retenciones) y los reembolsos de fondos para simular la Renta. UnderCTRL toma de aquí las aportaciones al plan de empresa, la nómina prevista y el resultado de la Renta para sus proyecciones.',
+  ] },
+  { icon: 'cloud', title: 'Nube y copias', items: [
+    '<b>⋯ › Sincronización en la nube</b>: con un usuario y una contraseña, tus datos y los PDF se guardan cifrados y se mantienen iguales en todos tus dispositivos. Para crear la cuenta hace falta la clave de registro. Si olvidas la contraseña, los datos de la nube no se pueden recuperar.',
+    'Con la nube activa se guarda además una <b>copia de seguridad</b> cifrada cada semana.',
+    '<b>⋯ › Importar/exportar copia</b>: guarda todos los datos, documentos incluidos, en un archivo para pasarlos a otro dispositivo sin usar la nube.',
+    '<b>⋯ › Opciones de visualización</b>: modo oscuro, claro o automático y el fondo.',
+  ] },
+  { icon: 'shield', title: 'Seguridad y privacidad', items: [
+    'En <b>⋯ › Nivel de seguridad</b> se elige, en cada dispositivo, entrar con Face ID (o la biometría que tenga), con un código o sin protección.',
+    'Con la nube, tus datos se <b>cifran en el dispositivo</b> antes de subirse: ni el servidor ni nadie más puede leerlos sin tu contraseña.',
+    'Los PDF se leen en el propio dispositivo: no se envían a ningún servidor para leerlos. El <b>ojo</b> de arriba oculta las cifras cuando estás con más gente.',
+  ] },
+];
+const helpOpen = new Set();
+function renderHelp() {
+  const el = document.createElement('div');
+  el.innerHTML = `
+    <section class="hero compact">
+      <p class="label">Instrucciones de uso</p>
+      <p class="muted small">Toca cada apartado para ver cómo funciona.</p>
+    </section>
+    <section class="group help-list">
+      ${HELP.map((h, i) => `
+      <details class="help-sec" data-h="${i}" ${helpOpen.has(i) ? 'open' : ''}>
+        <summary><span class="cat-icon">${icon(h.icon, 20)}</span><b>${h.title}</b><span class="help-chev">${icon('plus', 18)}</span></summary>
+        <ul>${h.items.map((t) => `<li>${t}</li>`).join('')}</ul>
+      </details>`).join('')}
+    </section>`;
+  el.querySelectorAll('.help-sec').forEach((d) => d.addEventListener('toggle', () => {
+    const i = Number(d.dataset.h);
+    if (d.open) helpOpen.add(i); else helpOpen.delete(i);
+  }));
+  return el;
+}
+
 const MENU = [
   { label: 'Documentos', icon: 'documents', run: () => go('documents', screen === 'documents' ? null : 'forward') },
   { label: 'Administrar perfiles', icon: 'users', run: () => openProfilesSheet() },
@@ -1294,6 +1386,7 @@ const MENU = [
   { label: 'Importar/exportar copia', icon: 'swap', run: () => openBackupSheet() },
   { label: 'Nivel de seguridad', icon: 'shield', run: () => openSecuritySheet() },
   { label: 'Bloquear', icon: 'lock', run: () => lockApp() },
+  { label: 'Instrucciones de uso', icon: 'help', run: () => go('help', screen === 'help' ? null : 'forward') },
   { label: 'Información', icon: 'info', run: () => openInfoSheet() },
 ];
 function openPopover(anchor, items) {
