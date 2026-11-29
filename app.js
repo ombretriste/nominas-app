@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '2.0.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -1413,35 +1413,46 @@ function closeMenu() {
 }
 
 // ---------- Pantalla de entrada (logo + desbloqueo) ----------
-// Logo de PayCTRL (by OmT Finance): los dos anillos de la familia y, dentro, una nómina de líneas finas.
+// Logo de PayCTRL (by OmT Finance): el icono de la app, una nómina blanca sobre un cuadrado redondeado con
+// degradado cian, esmeralda y lima. En la entrada el cuadrado aparece, la nómina se dibuja y un brillo lo
+// recorre (clases lg-*, animadas solo dentro de .lockscreen).
 function logoSVG(size = 132) {
   return `
     <svg class="logo-mark" viewBox="0 0 120 120" width="${size}" height="${size}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <defs>
-        <linearGradient id="omt-g" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#34d399"/><stop offset="1" stop-color="#bef264"/>
+        <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#0891b2"/><stop offset=".55" stop-color="#10b981"/><stop offset="1" stop-color="#65a30d"/>
         </linearGradient>
+        <linearGradient id="lg-gloss" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="lg-sh" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+        </linearGradient>
+        <clipPath id="lg-clip"><rect x="0" y="0" width="120" height="120" rx="26.9"/></clipPath>
       </defs>
-      <circle class="lg-ring" pathLength="1" cx="60" cy="60" r="52" stroke="url(#omt-g)" stroke-width="1.2" transform="rotate(-90 60 60)"/>
-      <circle class="lg-dash" cx="60" cy="60" r="42" stroke="url(#omt-g)" stroke-width=".8" stroke-dasharray="2 5" opacity=".6"/>
-      <path class="lg-doc" pathLength="1" d="M44 33 H68 L78 43 V87 H44 Z" stroke="url(#omt-g)" stroke-width="1.6"/>
-      <path class="lg-fold" pathLength="1" d="M68 33 V43 H78" stroke="url(#omt-g)" stroke-width="1.6"/>
-      <path class="lg-rows" pathLength="1" d="M51 54 H71 M51 62 H71 M51 70 H63" stroke="url(#omt-g)" stroke-width="1.6"/>
-      <path class="lg-spark" pathLength="1" d="M44 33 H68 L78 43 V87 H44 Z" stroke="#fff" stroke-width="2.2"/>
-      <circle class="lg-dot lg-dot1" cx="51" cy="79" r="2.2" fill="#22d3ee" stroke="none"/>
-      <circle class="lg-dot lg-dot2" cx="58" cy="79" r="2.2" fill="#34d399" stroke="none"/>
+      <g class="lg-tile">
+        <rect x="0" y="0" width="120" height="120" rx="26.9" fill="url(#lg-bg)"/>
+        <rect x="0" y="0" width="120" height="120" rx="26.9" fill="url(#lg-gloss)"/>
+      </g>
+      <g clip-path="url(#lg-clip)"><rect class="lg-shine" x="-50" y="-10" width="34" height="140" fill="url(#lg-sh)"/></g>
+      <path class="lg-doc" pathLength="1" d="M37 24 H67 L83 40 V96 H37 Z" stroke="#fff" stroke-width="7.5"/>
+      <path class="lg-fold" pathLength="1" d="M67 24 V40 H83" stroke="#fff" stroke-width="7.5"/>
+      <path class="lg-rows" pathLength="1" d="M47 54 H73 M47 66 H73 M47 78 H53" stroke="#fff" stroke-width="7.5"/>
+      <circle class="lg-dot lg-dot1" cx="64" cy="78" r="3.4" fill="#fff" stroke="none"/>
+      <circle class="lg-dot lg-dot2" cx="73" cy="78" r="3.4" fill="#fff" stroke="none"/>
     </svg>`;
 }
 
 // Sin nivel de seguridad, al abrir la app no hay botón: el logo se ve un instante y se pasa sola al
 // Resumen con la transición de cristal de las otras apps de OmT (ChatCTRL, TaskCTRL…). Con Face ID o
 // código, o tras «Bloquear», se entra con el botón como siempre.
-// La transición empieza cuando la animación del logo ha terminado entera: se dibuja (≈2,3 s) y el
-// destello recorre la nómina una vez (empieza a los 2,1 s, dura 3,2 s y se apaga a la mitad: 3,7 s).
-// Si se cambian los tiempos de .lg-spark en styles.css, hay que cambiarlos aquí también.
-const SPARK_DELAY_MS = 2100, SPARK_CYCLE_MS = 3200;
-const SPLASH_HOLD_MS = SPARK_DELAY_MS + SPARK_CYCLE_MS * 0.5 + 150;
-const SPLASH_OUT_MS = 1200;
+// La transición empieza cuando la animación del logo ha terminado entera: el icono aparece y la nómina
+// se dibuja (≈1 s) y el brillo lo recorre una vez (empieza a los 0,95 s, dura 2,4 s y sale al 41 %: ≈1,9 s).
+// Si se cambian los tiempos de .lg-shine en styles.css, hay que cambiarlos aquí también.
+const SHINE_DELAY_MS = 950, SHINE_CYCLE_MS = 2400;
+const SPLASH_HOLD_MS = SHINE_DELAY_MS + SHINE_CYCLE_MS * 0.41 + 100;
+const SPLASH_OUT_MS = 700;
 let autoEntry = true; // solo al abrir la app
 async function autoEnter() {
   autoEntry = false;
@@ -4141,18 +4152,21 @@ function openInfoSheet() {
 
 // ---------- Opciones de visualización ----------
 const WALLS = {
-  jade: { name: 'Jade', c: ['13 148 136', '16 185 129', '34 211 238', '101 163 13'] },
-  ocean: { name: 'Océano', c: ['8 145 178', '37 99 235', '20 184 166', '79 70 229'] },
-  forest: { name: 'Bosque', c: ['22 163 74', '101 163 13', '13 148 136', '180 130 20'] },
-  sunset: { name: 'Atardecer', c: ['234 88 12', '190 24 93', '147 51 234', '217 119 6'] },
+  jade: { name: 'Jade', c: ['13 148 136', '16 185 129', '6 182 212', '132 204 22'] },
+  ocean: { name: 'Océano', c: ['2 132 199', '6 182 212', '29 78 216', '14 165 233'] },
+  forest: { name: 'Bosque', c: ['22 163 74', '132 204 22', '5 150 105', '101 163 13'] },
+  sunset: { name: 'Atardecer', c: ['234 88 12', '220 38 38', '245 158 11', '225 29 72'] },
 };
 const lightQuery = matchMedia('(prefers-color-scheme: light)');
-let display = { theme: 'auto', wall: 'jade', ...load(DISPLAY_KEY, {}) };
+// Estilo: 'apple' (por defecto: como las apps de Apple) u 'omt' (el de siempre, con los fondos de color)
+let display = { theme: 'auto', wall: 'jade', ui: 'apple', ...load(DISPLAY_KEY, {}) };
 function applyDisplay() {
   const light = display.theme === 'light' || (display.theme === 'auto' && lightQuery.matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
   document.documentElement.dataset.wall = WALLS[display.wall] ? display.wall : 'jade';
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f0f8f5' : '#07120f');
+  const apple = display.ui !== 'omt';
+  document.documentElement.dataset.ui = apple ? 'apple' : 'omt';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', apple ? (light ? '#f2f2f7' : '#000000') : light ? '#f0f8f5' : '#07120f');
 }
 lightQuery.addEventListener?.('change', () => { if (display.theme === 'auto') applyDisplay(); });
 function wallPreview(key) {
@@ -4175,15 +4189,24 @@ function openDisplaySheet() {
             `<button type="button" data-theme-opt="${v}" class="${display.theme === v ? 'on' : ''}">${l}</button>`).join('')}
         </div>
         <p class="muted small">${display.theme === 'auto' ? 'Sigue el modo claro u oscuro del sistema.' : '&nbsp;'}</p>
-        <p class="opt-label">Fondo</p>
+        <p class="opt-label">Estilo</p>
+        <div class="seg full" role="group" aria-label="Estilo">
+          ${[['apple', 'Apple'], ['omt', 'OmT']].map(([v, l]) =>
+            `<button type="button" data-ui-opt="${v}" class="${(display.ui === 'omt' ? 'omt' : 'apple') === v ? 'on' : ''}">${l}</button>`).join('')}
+        </div>
+        <p class="muted small">${display.ui === 'omt' ? 'El estilo de siempre, con fondos de color.' : 'Como las apps de Apple: fondo liso, listas agrupadas y colores del sistema.'}</p>
+        ${display.ui === 'omt' ? `<p class="opt-label">Fondo</p>
         <div class="walls">
           ${Object.entries(WALLS).map(([k, w]) =>
             `<button type="button" class="wall ${display.wall === k ? 'on' : ''}" data-wall-opt="${k}" style="background:${wallPreview(k)}" aria-pressed="${display.wall === k}">${w.name}</button>`).join('')}
-        </div>
+        </div>` : ''}
         <div class="body-actions"><span></span><button class="text-btn done-btn d-close" type="button">Listo</button></div>
       </div>`;
     back.querySelectorAll('[data-theme-opt]').forEach((b) => b.addEventListener('click', () => {
       display.theme = b.dataset.themeOpt; save(DISPLAY_KEY, display); applyDisplay(); draw();
+    }));
+    back.querySelectorAll('[data-ui-opt]').forEach((b) => b.addEventListener('click', () => {
+      display.ui = b.dataset.uiOpt; save(DISPLAY_KEY, display); applyDisplay(); draw();
     }));
     back.querySelectorAll('[data-wall-opt]').forEach((b) => b.addEventListener('click', () => {
       display.wall = b.dataset.wallOpt; save(DISPLAY_KEY, display); applyDisplay(); draw();
@@ -4284,11 +4307,11 @@ go('lock');
 // Si la animación no llega a arrancar (pestaña oculta…), se entra igualmente un poco después.
 if (effectiveLevel() === 'none') {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const ring = $('view').querySelector('.lockscreen .lg-ring');
+  const ring = $('view').querySelector('.lockscreen .lg-tile');
   let started = false;
   const enter = () => { if (autoEntry) autoEnter(); };
-  ring?.addEventListener('animationstart', () => { started = true; setTimeout(enter, reduced ? 1200 : SPLASH_HOLD_MS - 50); }, { once: true });
-  setTimeout(() => { if (!started) enter(); }, reduced ? 1200 : SPLASH_HOLD_MS + 1500);
+  ring?.addEventListener('animationstart', () => { started = true; setTimeout(enter, reduced ? 800 : SPLASH_HOLD_MS - 50); }, { once: true });
+  setTimeout(() => { if (!started) enter(); }, reduced ? 800 : SPLASH_HOLD_MS + 1000);
 } else autoEntry = false;
 // Con la nube activada: sincroniza al abrir y luego cada 3 minutos (solo con la app a la vista).
 if (sync) syncNow();

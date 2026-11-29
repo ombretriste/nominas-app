@@ -2,11 +2,11 @@
 
 *by OmT Finance* · nombre provisional
 
-Versión **1.12.0**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
+Versión **2.0.0**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
 
 Web app (PWA) para guardar todas tus nóminas, con la misma estructura y estética que UnderCTRL pero en verde jade (turquesa–esmeralda–lima).
 
-- **Logo animado en la entrada** (como UnderCTRL): el anillo y la nómina se dibujan, las líneas se escriben, aparecen los puntos y luego el anillo de puntos gira despacio y un destello recorre el contorno.
+- **Icono y logo** (2.0, como UnderCTRL 2.0): una nómina blanca sobre un cuadrado redondeado con degradado cian, esmeralda y lima (`icons/`, `logoSVG`). En la entrada el cuadrado aparece, la nómina se dibuja, las líneas se escriben, aparecen los puntos y un brillo recorre el icono; la entrada sin protección dura la mitad que antes.
 - **Pantalla de entrada** con logo, botón Face ID / código según el nivel de seguridad y la versión. Sin protección no hay botón al abrir: el logo se ve un instante y se pasa sola al Resumen con la transición de cristal de las otras apps de OmT (tras «Bloquear», botón «Entrar»).
 - **Resumen** del año elegido: neto percibido, bruto, retención IRPF, Seguridad Social, tipo IRPF medio, reparto del bruto y 5 bloques (Nóminas, Conceptos, Evolución, Renta y Proyección).
 - **Nóminas**: lista por años plegables (mes, bruto, IRPF, neto). Cada nómina abre su detalle con devengos, deducciones y el documento adjunto.
@@ -24,7 +24,7 @@ Web app (PWA) para guardar todas tus nóminas, con la misma estructura y estéti
 - **Vínculo con UnderCTRL** (desde el simulador): con la nube activada en las dos apps con el mismo usuario y la misma base de datos Upstash; las personas se emparejan por el nombre. La contraseña de UnderCTRL se pide una vez para derivar sus claves (no se guarda). En sentido contrario, UnderCTRL lee de aquí las aportaciones al plan de empresa de las nóminas.
 - **Documentos** (menú ⋯): todos los PDF de nóminas y certificados, con visor (las páginas se dibujan con pdf.js; zoom con dos dedos, doble toque o botones − / +, y se vuelven a dibujar nítidas al ampliar).
 - **Instrucciones de uso** (menú ⋯): 12 apartados plegables que explican cada parte de la app (`HELP` en `app.js`), como en UnderCTRL.
-- **Menú ⋯**: documentos, instrucciones, perfiles (una persona por perfil y «Total»), opciones de visualización (oscuro/claro/automático y 4 fondos), importar/exportar copia (con los documentos), nivel de seguridad y bloquear.
+- **Menú ⋯**: documentos, instrucciones, perfiles (una persona por perfil y «Total»), opciones de visualización (oscuro/claro/automático y **estilo**: *Apple* por defecto —fondo liso, listas agrupadas, iconos en cuadrados de color, SF Pro Rounded en las cifras y colores del sistema; `html[data-ui="apple"]` al final de `styles.css`— u *OmT*, el de siempre, con 4 fondos: Jade, Océano, Bosque y Atardecer), importar/exportar copia (con los documentos), nivel de seguridad y bloquear.
 - **Sincronización en la nube** (menú ⋯), como en UnderCTRL: crear cuenta con usuario, contraseña y la misma **clave de registro**; datos y PDF **cifrados de extremo a extremo** (PBKDF2 + AES-256-GCM) antes de subirse. Copia de seguridad semanal de los datos. La cuenta es independiente de la de UnderCTRL aunque uses el mismo usuario.
 - Deshacer, ocultar importes (ojo) y datos de ejemplo para ver el boceto.
 
