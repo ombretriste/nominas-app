@@ -3104,3 +3104,396 @@ body { overflow-x: clip; }
 :root[data-ui="apple"] .help-sec { border: 0; border-radius: var(--radius); background: var(--surface); }
 :root[data-ui="apple"] .help-sec summary .cat-icon { background: var(--accent-fill); }
 :root[data-ui="apple"] .help-sec summary b { font-size: 17px; }
+
+/* ===== iPad: pestañas como menú de botones (como SimulaCTRL), sin barra sólida abajo ===== */
+@media (min-width: 700px) {
+  .app { padding-bottom: calc(var(--profilebar-h) + env(safe-area-inset-bottom) + 40px); }
+  .tabbar {
+    position: sticky;
+    top: calc(52px + max(12px, env(safe-area-inset-top)));
+    left: auto; right: auto; bottom: auto;
+    height: auto;
+    display: flex;
+    justify-content: flex-start;
+    gap: 2px;
+    margin: 2px 0 14px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    -webkit-backdrop-filter: saturate(160%) blur(18px);
+    backdrop-filter: saturate(160%) blur(18px);
+    overflow-x: auto; /* si no caben, se desplazan hacia los lados */
+    scroll-snap-type: x proximity;
+    z-index: 15;
+  }
+  .tab {
+    flex: 1 0 auto; min-width: 0; max-width: none;
+    flex-direction: row; justify-content: center; align-items: center; gap: 7px;
+    padding: 10px 12px; border-radius: 11px;
+    font-size: 16px; letter-spacing: 0;
+    scroll-snap-align: center;
+  }
+  .tab svg { width: 22px; height: 22px; flex: none; }
+  .tab[aria-current] { background: var(--grad); color: #fff; }
+  .tab[aria-current]::before { display: none; }
+  :root[data-ui="apple"] .tabbar { border: 0; background: var(--tabbar-bg); border-radius: 12px; }
+  :root[data-ui="apple"] .tab[aria-current] { background: var(--surface-2); color: var(--accent); box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04); }
+  :root[data-ui="apple"][data-theme="light"] .tab[aria-current] { background: #fff; }
+
+  /* Perfiles: cápsula flotante centrada (sin barra sólida) */
+  .profilebar, :root[data-ui="apple"] .profilebar {
+    left: 50%; right: auto; bottom: calc(env(safe-area-inset-bottom) + 14px);
+    transform: translateX(-50%);
+    max-width: calc(100vw - 48px);
+    height: auto; padding: 5px;
+    border: 1px solid var(--line); border-radius: 999px;
+    box-shadow: 0 10px 30px var(--shadow);
+  }
+  :root[data-ui="apple"] .profilebar { border: 0; }
+
+  /* Menú ⋯ y ventanas a la medida de la pantalla */
+  .menu { min-width: 300px; padding: 8px; border-radius: 16px; }
+  .menu-item { padding: 14px; gap: 14px; }
+  .menu-item svg { width: 24px; height: 24px; }
+  .sheet { max-width: 640px; padding: 26px 24px 22px; }
+}
+
+/* Simulador: el resultado en un recuadro, con lo que significa encima del importe */
+.sim-result {
+  margin-top: 6px;
+  padding: 14px 16px 12px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--sr-c) 45%, transparent);
+  background: color-mix(in srgb, var(--sr-c) 12%, var(--surface));
+}
+.sim-result.pos { --sr-c: var(--pos); }
+.sim-result.neg { --sr-c: var(--neg); }
+.sim-result .sr-kind { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; font-weight: 600; color: var(--sr-c); }
+.sim-result .sr-kind svg { flex: none; }
+.sim-result .net-row { margin-top: 2px; }
+.sim-result .net { margin: 0; }
+.sim-result .sr-when { margin: 4px 0 0; }
+
+/* >>> iPad: letras más grandes (generado por tools/ipad-scale.py; no editar a mano) */
+@media (min-width: 700px) { body { font-size: 19.2px; } }
+@media (min-width: 700px) { button { font: inherit; } }
+@media (min-width: 700px) { .small { font-size: 15.6px; } }
+@media (min-width: 700px) { .error { font-size: 16.8px; } }
+@media (min-width: 700px) { .subtitle { font-size: 14.4px; } }
+@media (min-width: 700px) { .brand { font-size: 26.4px; } }
+@media (min-width: 700px) { .label { font-size: 16.8px; } }
+@media (min-width: 700px) { .net { font-size: 52.8px; } }
+@media (min-width: 700px) { .compact .net { font-size: 40.8px; } }
+@media (min-width: 700px) { .pill .amount { font-size: 22.8px; } }
+@media (min-width: 700px) { .legend { font-size: 15.6px; } }
+@media (min-width: 700px) { .cat-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .row input { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .empty { font-size: 18px; } }
+@media (min-width: 700px) { .add-btn { font-size: 19.2px; } }
+@media (min-width: 700px) { .tab { font-size: 12px; } }
+@media (min-width: 700px) { .mrow-name { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .mrow-status { font-size: 15.6px; } }
+@media (min-width: 700px) { .field > span:first-child { font-size: 14.4px; } }
+@media (min-width: 700px) { .field input { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .chip { font-size: 15.6px; } }
+@media (min-width: 700px) { .mrow-value { font-size: 20.4px; } }
+@media (min-width: 700px) { .pull { font-size: 15.6px; } }
+@media (min-width: 700px) { .toast { font-size: 16.8px; } }
+@media (min-width: 700px) { .menu-item { font-size: 19.2px; } }
+@media (min-width: 700px) { .avatar { font-size: 20.4px; } }
+@media (min-width: 700px) { .small-avatar { font-size: 16.8px; } }
+@media (min-width: 700px) { .group h2 .hint { font-size: 15.6px; } }
+@media (min-width: 700px) { .srow-text small { font-size: 14.4px; } }
+@media (min-width: 700px) { .link-btn-text { font-size: 16.8px; } }
+@media (min-width: 700px) { .seg button { font-size: 15.6px; } }
+@media (min-width: 700px) { .results > div { font-size: 16.8px; } }
+@media (min-width: 700px) { .group h2 { font-size: 18px; } }
+@media (min-width: 700px) { .sh-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .sh-sub { font-size: 15.6px; } }
+@media (min-width: 700px) { .sh-value { font-size: 20.4px; } }
+@media (min-width: 700px) { .sh-pct { font-size: 15.6px; } }
+@media (min-width: 700px) { .text-btn { font-size: 18px; } }
+@media (min-width: 700px) { .shared-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .shared-sub { font-size: 14.4px; } }
+@media (min-width: 700px) { .sheet-title { font-size: 24px; } }
+@media (min-width: 700px) { .sheet .ccy-pick { font-size: 18px; } }
+@media (min-width: 700px) { .s-check { font-size: 19.2px; } }
+@media (min-width: 700px) { .s-pct { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .s-sum { font-size: 16.8px; } }
+@media (min-width: 700px) { .srow-label { font-size: 14.4px; } }
+@media (min-width: 700px) { .mov-title { font-size: 15.6px; } }
+@media (min-width: 700px) { .movs li { font-size: 16.8px; } }
+@media (min-width: 700px) { .movs .mv-empty { font-size: 15.6px; } }
+@media (min-width: 700px) { .mv-left .mv-date { font-size: 14.4px; } }
+@media (min-width: 700px) { .mv-year-head { font-size: 16.8px; } }
+@media (min-width: 700px) { .mv-list li { font-size: 16.8px; } }
+@media (min-width: 700px) { .brand { font-size: 26px; } }
+@media (min-width: 700px) { .net { font-size: 52px; } }
+@media (min-width: 700px) { .compact .net { font-size: 40px; } }
+@media (min-width: 700px) { .tab { font-size: 11px; } }
+@media (min-width: 700px) { .opt-label { font-size: 15.6px; } }
+@media (min-width: 700px) { .wall { font-size: 16.8px; } }
+@media (min-width: 700px) { .wall.on::after { font-size: 19.2px; } }
+@media (min-width: 700px) { .proj .proj-name { font-size: 21.6px; } }
+@media (min-width: 700px) { .proj-table { font-size: 16.8px; } }
+@media (min-width: 700px) { .proj-table thead th { font-size: 14.4px; } }
+@media (min-width: 700px) { .proj-table thead .c-name { font-size: 15.6px; } }
+@media (min-width: 700px) { .proj-table .blk-title .c-name { font-size: 14.4px; } }
+@media (min-width: 700px) { .r-name { font: inherit; font-size: 19.2px; } }
+@media (min-width: 700px) { .proj-table .cell { font: inherit; font-size: 19.2px; } }
+@media (min-width: 700px) { .r-add { font-size: 16.8px; } }
+@media (min-width: 700px) { .proj-table tfoot .result td, .proj-table tfoot .result .c-name { font-size: 18px; } }
+@media (min-width: 700px) { .proj-table tfoot .cum td, .proj-table tfoot .cum .c-name { font-size: 15.6px; } }
+@media (min-width: 700px) { .bm-omt { font-size: 69.6px; } }
+@media (min-width: 700px) { .bm-fin { font-size: 15.6px; } }
+@media (min-width: 700px) { .ls-label { font-size: 18px; } }
+@media (min-width: 700px) { .pchip { font-size: 16.8px; } }
+@media (min-width: 700px) { .pchip-av { font-size: 15.6px; } }
+@media (min-width: 700px) { .adm-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .subtitle { font-size: 13.2px; } }
+@media (min-width: 700px) { .hero .label, .composition .label, .opt-label, .mov-title { font-size: 13.2px; } }
+@media (min-width: 700px) { .group h2 { font-size: 13.2px; } }
+@media (min-width: 700px) { .group h2 .hint { font-size: 14.4px; } }
+@media (min-width: 700px) { .pill .label { font-size: 12px; } }
+@media (min-width: 700px) { .pill .amount { font-size: 25.2px; } }
+@media (min-width: 700px) { .sheet-title { font-size: 26.4px; } }
+@media (min-width: 700px) { .block .cat-name { font-size: 21.6px; } }
+@media (min-width: 700px) { .block .amount { font-size: 21.6px; } }
+@media (min-width: 700px) { .bs-head .label { font-size: 13.2px; } }
+@media (min-width: 700px) { .bs-total { font-size: 36px; } }
+@media (min-width: 700px) { .pill .amount { font-size: clamp(18px, 5.2vw, 25.2px); } }
+@media (min-width: 700px) { .srow-text > span:first-child { font-size: 20.4px; } }
+@media (min-width: 700px) { .srow .amount { font-size: 20.4px; } }
+@media (min-width: 700px) { .row .row-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .row .row-amount { font-size: 20.4px; } }
+@media (min-width: 700px) { .row .currency { font-size: 18px; } }
+@media (min-width: 700px) { .shared-row .shared-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .inline-row input { font-size: 20.4px; } }
+@media (min-width: 700px) { .inline-row .in-currency { font-size: 20.4px; } }
+@media (min-width: 700px) { button.pill { font: inherit; } }
+@media (min-width: 700px) { .ts-head .label { font-size: 13.2px; } }
+@media (min-width: 700px) { .ts-head .bs-total { font-size: 40.8px; } }
+@media (min-width: 700px) { .field select { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .loan .opt-label { font-size: 13.2px; } }
+@media (min-width: 700px) { .loan-part .lp-head .mv-type { font-size: 18px; } }
+@media (min-width: 700px) { .loan-part .lp-head .mv-date { font-size: 14.4px; } }
+@media (min-width: 700px) { .amort-cols, .amort-row { font-size: 13.2px; } }
+@media (min-width: 700px) { .amort-cols { font-size: 11.4px; } }
+@media (min-width: 700px) { .amort .mv-year-head .mv-date { font-size: 13.8px; } }
+@media (min-width: 700px) { .amort-row.rev span:first-child::after { font-size: 8.4px; } }
+@media (min-width: 700px) { .sec-title { font-size: 20.4px; } }
+@media (min-width: 700px) { .bm-omt { font-size: clamp(48px, 13.5vw, 69.6px); } }
+@media (min-width: 700px) { .bm-by { font-size: 14.4px; } }
+@media (min-width: 700px) { .install-sheet .sheet-title { font-size: 25.2px; } }
+@media (min-width: 700px) { .install-steps li { font-size: 16.8px; } }
+@media (min-width: 700px) { .no-more { font-size: 16.8px; } }
+@media (min-width: 700px) { .upd-name { font-size: 19.2px; } }
+@media (min-width: 700px) { .upd-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .upd-amount { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .upd-value .in-currency { font-size: 20.4px; } }
+@media (min-width: 700px) { .fold-head { font: inherit; } }
+@media (min-width: 700px) { .field-btn { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .amort-row.prepay span:first-child::after { font-size: 8.4px; } }
+@media (min-width: 700px) { .hist-axis { font-size: 13.2px; } }
+@media (min-width: 700px) { .ls-version { font-size: 13.2px; } }
+@media (min-width: 700px) { .recon-state { font-size: 40.8px; } }
+@media (min-width: 700px) { .recon-status { font-size: 18px; } }
+@media (min-width: 700px) { .recon-opt { font: inherit; } }
+@media (min-width: 700px) { .recon-opt-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .recon-opt-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .recon-opt .amount { font-size: 20.4px; } }
+@media (min-width: 700px) { .ct-bank { font-size: 18px; } }
+@media (min-width: 700px) { .rc-concept .rc-amount { font-size: 20.4px; } }
+@media (min-width: 700px) { .group h2.with-action .link-btn-text { font-size: 16.8px; } }
+@media (min-width: 700px) { .cat-restore { font: inherit; } }
+@media (min-width: 700px) { .proj-table thead .c-init { font-size: 14.4px; } }
+@media (min-width: 700px) { .proj-name .proj-link { font-size: 14.4px; } }
+@media (min-width: 700px) { .rc-d-main { font-size: 18px; } }
+@media (min-width: 700px) { .rc-d-main small { font-size: 14.4px; } }
+@media (min-width: 700px) { .rc-details .amount { font-size: 18px; } }
+@media (min-width: 700px) { .proj-table .m-year { font-size: 10.8px; } }
+@media (min-width: 700px) { .ad-paste summary { font-size: 18px; } }
+@media (min-width: 700px) { .ad-table { font: inherit; font-size: 16.8px; } }
+@media (min-width: 700px) { .ad-preview li { font-size: 16.8px; } }
+@media (min-width: 700px) { .ad-preview small { font-size: 13.2px; } }
+@media (min-width: 700px) { .sign-key { font-size: 28.8px; } }
+@media (min-width: 700px) { .hd-net { font-size: 18px; } }
+@media (min-width: 700px) { .hd-net b { font-size: 24px; } }
+@media (min-width: 700px) { .hd-head { font-size: 13.2px; } }
+@media (min-width: 700px) { .hd-head span:last-child { font-size: 16.8px; } }
+@media (min-width: 700px) { .hd-name { font-size: 19.2px; } }
+@media (min-width: 700px) { .hd-amt { font-size: 19.2px; } }
+@media (min-width: 700px) { .hd-lines li { font-size: 16.8px; } }
+@media (min-width: 700px) { .hist-range { font: inherit; font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-track .pt-title { font-size: 16.8px; } }
+@media (min-width: 700px) { .proj-table .daily-row .c-name small { font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-table .plan-row td, .proj-table .plan-row .c-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .pe-head { font-size: 13.2px; } }
+@media (min-width: 700px) { .pe-head span:last-child { font-size: 18px; } }
+@media (min-width: 700px) { .pe-month { font-size: 14.4px; } }
+@media (min-width: 700px) { .pe-row { font-size: 18px; } }
+@media (min-width: 700px) { .pe-date { font-size: 15.6px; } }
+@media (min-width: 700px) { .pe-y { font-size: 20.4px; } }
+@media (min-width: 700px) { .pe-ycount { font-size: 14.4px; } }
+@media (min-width: 700px) { .pe-month small { font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-avg button.pill { font: inherit; } }
+@media (min-width: 700px) { .calc-table { font-size: 16.8px; } }
+@media (min-width: 700px) { .calc-table th { font-size: 13.2px; } }
+@media (min-width: 700px) { .calc-step { font-size: 16.8px; } }
+@media (min-width: 700px) { .pill-ref .ref-change { font-size: 13.2px; } }
+@media (min-width: 700px) { .pill-ref .ref-fix { font: inherit; font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-table .r-name, .proj-table .cell { font-size: 16.8px; } }
+@media (min-width: 700px) { .pe-add-center { font: inherit; font-size: 15.6px; } }
+@media (min-width: 700px) { .pe-add-center { font-size: 14.4px; } }
+@media (min-width: 700px) { .dev-alert { font: inherit; font-size: 14.4px; } }
+@media (min-width: 700px) { .bk-main { font-size: 18px; } }
+@media (min-width: 700px) { .bk-main small { font-size: 14.4px; } }
+@media (min-width: 700px) { .bk-row .text-btn { font-size: 15.6px; } }
+@media (min-width: 700px) { .ts-list .cat-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .sub-label { font-size: 14.4px; } }
+@media (min-width: 700px) { .fold-amt { font-size: 16.8px; } }
+@media (min-width: 700px) { .cert-co { font-size: 18px; } }
+@media (min-width: 700px) { .cert-cols .cc-label { font-size: 14.4px; } }
+@media (min-width: 700px) { .cert-cols .cc-label small { font-size: 12px; } }
+@media (min-width: 700px) { .cert-extra .cat-row { font-size: 16.8px; } }
+@media (min-width: 700px) { .cert-extra .cat-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .cert-extra .cat-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .evo-lbl { font-size: 11.4px; } }
+@media (min-width: 700px) { .small-status { font-size: 16.8px; } }
+@media (min-width: 700px) { .decl-head .label { font-size: 13.2px; } }
+@media (min-width: 700px) { .decl-result { font-size: 38.4px; } }
+@media (min-width: 700px) { .info-dot { font-size: 12px; } }
+@media (min-width: 700px) { .fc-steps { font-size: 16.8px; } }
+@media (min-width: 700px) { .fc-ref { font-size: 15.6px; } }
+@media (min-width: 700px) { .fc-src { font-size: 10.8px; } }
+@media (min-width: 700px) { .cat-row .cat-name { font-size: 19.2px; } }
+@media (min-width: 700px) { .cert-extra .cat-row .cat-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .pill-info { font: inherit; } }
+@media (min-width: 700px) { .pill-info .info-dot { font-size: 10.8px; } }
+@media (min-width: 700px) { .row .row-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .row .row-amount { font-size: 20.4px; } }
+@media (min-width: 700px) { .row .currency { font-size: 18px; } }
+@media (min-width: 700px) { .shared-row .shared-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .inline-row input { font-size: 20.4px; } }
+@media (min-width: 700px) { .inline-row .in-currency { font-size: 20.4px; } }
+@media (min-width: 700px) { button.pill { font: inherit; } }
+@media (min-width: 700px) { .ts-head .label { font-size: 13.2px; } }
+@media (min-width: 700px) { .ts-head .bs-total { font-size: 40.8px; } }
+@media (min-width: 700px) { .field select { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .loan .opt-label { font-size: 13.2px; } }
+@media (min-width: 700px) { .loan-part .lp-head .mv-type { font-size: 18px; } }
+@media (min-width: 700px) { .loan-part .lp-head .mv-date { font-size: 14.4px; } }
+@media (min-width: 700px) { .amort-cols, .amort-row { font-size: 13.2px; } }
+@media (min-width: 700px) { .amort-cols { font-size: 11.4px; } }
+@media (min-width: 700px) { .amort .mv-year-head .mv-date { font-size: 13.8px; } }
+@media (min-width: 700px) { .amort-row.rev span:first-child::after { font-size: 8.4px; } }
+@media (min-width: 700px) { .sec-title { font-size: 20.4px; } }
+@media (min-width: 700px) { .bm-omt { font-size: clamp(48px, 13.5vw, 69.6px); } }
+@media (min-width: 700px) { .bm-by { font-size: 14.4px; } }
+@media (min-width: 700px) { .install-sheet .sheet-title { font-size: 25.2px; } }
+@media (min-width: 700px) { .install-steps li { font-size: 16.8px; } }
+@media (min-width: 700px) { .no-more { font-size: 16.8px; } }
+@media (min-width: 700px) { .upd-name { font-size: 19.2px; } }
+@media (min-width: 700px) { .upd-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .upd-amount { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .upd-value .in-currency { font-size: 20.4px; } }
+@media (min-width: 700px) { .fold-head { font: inherit; } }
+@media (min-width: 700px) { .field-btn { font: inherit; font-size: 20.4px; } }
+@media (min-width: 700px) { .amort-row.prepay span:first-child::after { font-size: 8.4px; } }
+@media (min-width: 700px) { .hist-axis { font-size: 13.2px; } }
+@media (min-width: 700px) { .ls-version { font-size: 13.2px; } }
+@media (min-width: 700px) { .recon-state { font-size: 40.8px; } }
+@media (min-width: 700px) { .recon-status { font-size: 18px; } }
+@media (min-width: 700px) { .recon-opt { font: inherit; } }
+@media (min-width: 700px) { .recon-opt-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .recon-opt-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .recon-opt .amount { font-size: 20.4px; } }
+@media (min-width: 700px) { .ct-bank { font-size: 18px; } }
+@media (min-width: 700px) { .rc-concept .rc-amount { font-size: 20.4px; } }
+@media (min-width: 700px) { .group h2.with-action .link-btn-text { font-size: 16.8px; } }
+@media (min-width: 700px) { .cat-restore { font: inherit; } }
+@media (min-width: 700px) { .proj-table thead .c-init { font-size: 14.4px; } }
+@media (min-width: 700px) { .proj-name .proj-link { font-size: 14.4px; } }
+@media (min-width: 700px) { .rc-d-main { font-size: 18px; } }
+@media (min-width: 700px) { .rc-d-main small { font-size: 14.4px; } }
+@media (min-width: 700px) { .rc-details .amount { font-size: 18px; } }
+@media (min-width: 700px) { .proj-table .m-year { font-size: 10.8px; } }
+@media (min-width: 700px) { .ad-paste summary { font-size: 18px; } }
+@media (min-width: 700px) { .ad-table { font: inherit; font-size: 16.8px; } }
+@media (min-width: 700px) { .ad-preview li { font-size: 16.8px; } }
+@media (min-width: 700px) { .ad-preview small { font-size: 13.2px; } }
+@media (min-width: 700px) { .sign-key { font-size: 28.8px; } }
+@media (min-width: 700px) { .hd-net { font-size: 18px; } }
+@media (min-width: 700px) { .hd-net b { font-size: 24px; } }
+@media (min-width: 700px) { .hd-head { font-size: 13.2px; } }
+@media (min-width: 700px) { .hd-head span:last-child { font-size: 16.8px; } }
+@media (min-width: 700px) { .hd-name { font-size: 19.2px; } }
+@media (min-width: 700px) { .hd-amt { font-size: 19.2px; } }
+@media (min-width: 700px) { .hd-lines li { font-size: 16.8px; } }
+@media (min-width: 700px) { .hist-range { font: inherit; font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-track .pt-title { font-size: 16.8px; } }
+@media (min-width: 700px) { .proj-table .daily-row .c-name small { font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-table .plan-row td, .proj-table .plan-row .c-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .pe-head { font-size: 13.2px; } }
+@media (min-width: 700px) { .pe-head span:last-child { font-size: 18px; } }
+@media (min-width: 700px) { .pe-month { font-size: 14.4px; } }
+@media (min-width: 700px) { .pe-row { font-size: 18px; } }
+@media (min-width: 700px) { .pe-date { font-size: 15.6px; } }
+@media (min-width: 700px) { .pe-y { font-size: 20.4px; } }
+@media (min-width: 700px) { .pe-ycount { font-size: 14.4px; } }
+@media (min-width: 700px) { .pe-month small { font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-avg button.pill { font: inherit; } }
+@media (min-width: 700px) { .calc-table { font-size: 16.8px; } }
+@media (min-width: 700px) { .calc-table th { font-size: 13.2px; } }
+@media (min-width: 700px) { .calc-step { font-size: 16.8px; } }
+@media (min-width: 700px) { .pill-ref .ref-change { font-size: 13.2px; } }
+@media (min-width: 700px) { .pill-ref .ref-fix { font: inherit; font-size: 13.2px; } }
+@media (min-width: 700px) { .proj-table .r-name, .proj-table .cell { font-size: 16.8px; } }
+@media (min-width: 700px) { .pe-add-center { font: inherit; font-size: 15.6px; } }
+@media (min-width: 700px) { .pe-add-center { font-size: 14.4px; } }
+@media (min-width: 700px) { .dev-alert { font: inherit; font-size: 14.4px; } }
+@media (min-width: 700px) { .bk-main { font-size: 18px; } }
+@media (min-width: 700px) { .bk-main small { font-size: 14.4px; } }
+@media (min-width: 700px) { .bk-row .text-btn { font-size: 15.6px; } }
+@media (min-width: 700px) { .ts-list .cat-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .sub-label { font-size: 14.4px; } }
+@media (min-width: 700px) { .fold-amt { font-size: 16.8px; } }
+@media (min-width: 700px) { .cert-co { font-size: 18px; } }
+@media (min-width: 700px) { .cert-cols .cc-label { font-size: 14.4px; } }
+@media (min-width: 700px) { .cert-cols .cc-label small { font-size: 12px; } }
+@media (min-width: 700px) { .cert-extra .cat-row { font-size: 16.8px; } }
+@media (min-width: 700px) { .cert-extra .cat-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .cert-extra .cat-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .evo-lbl { font-size: 11.4px; } }
+@media (min-width: 700px) { .small-status { font-size: 16.8px; } }
+@media (min-width: 700px) { .decl-head .label { font-size: 13.2px; } }
+@media (min-width: 700px) { .decl-result { font-size: 38.4px; } }
+@media (min-width: 700px) { .info-dot { font-size: 12px; } }
+@media (min-width: 700px) { .fc-steps { font-size: 16.8px; } }
+@media (min-width: 700px) { .fc-ref { font-size: 15.6px; } }
+@media (min-width: 700px) { .fc-src { font-size: 10.8px; } }
+@media (min-width: 700px) { .cat-row .cat-name { font-size: 19.2px; } }
+@media (min-width: 700px) { .cert-extra .cat-row .cat-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .pill-info { font: inherit; } }
+@media (min-width: 700px) { .pill-info .info-dot { font-size: 10.8px; } }
+@media (min-width: 700px) { .info-actions .done-btn { font-size: 18px; } }
+@media (min-width: 700px) { .doc-zoom-ctl .icon-btn { font-size: 24px; } }
+@media (min-width: 700px) { .doc-zoom-ctl .z-val { font-size: 15.6px; } }
+@media (min-width: 700px) { .ps-grid input:not([type=checkbox]), .ps-grid select { font: inherit; font-size: 18px; } }
+@media (min-width: 700px) { .help-sec summary b { font-size: 19.2px; } }
+@media (min-width: 700px) { .help-sec ul { font-size: 16.8px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .brand { font-size: 33.6px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .topbar .subtitle, :root[data-ui="apple"][data-theme] .topbar .subtitle { font-size: 15.6px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .net { font-size: 48px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .hero .label, :root[data-ui="apple"] .composition .label, :root[data-ui="apple"] .opt-label, :root[data-ui="apple"] .mov-title, :root[data-ui="apple"] .bs-head .label { font-size: 18px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .group h2 { font-size: 15.6px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .group h2.with-action .link-btn-text { font-size: 18px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .pill .label { font-size: 15.6px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .pill .amount { font-size: clamp(18px, 5vw, 24px); } }
+@media (min-width: 700px) { :root[data-ui="apple"] .block .cat-name, :root[data-ui="apple"] .block .amount { font-size: 20.4px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .sheet-title { font-size: 20.4px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .help-sec summary b { font-size: 20.4px; } }
+@media (min-width: 700px) { .tab { font-size: 16px; } }
+@media (min-width: 700px) { .sim-result .sr-kind { font-size: 20.4px; } }
+/* <<< iPad: letras más grandes */

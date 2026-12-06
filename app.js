@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -1245,6 +1245,13 @@ function render() {
   $('title').textContent = locked ? '' : screen === 'summary' ? 'Resumen' : slip ? 'Nómina' : screenByKey[screen].label;
   const tabKey = slip ? 'payslips' : screenByKey[screen]?.parent ?? screen;
   $('tabbar').querySelectorAll('.tab').forEach((b) => b.toggleAttribute('aria-current', b.dataset.tab === tabKey));
+  // Si las pestañas no caben (iPad pequeño), la elegida se desplaza a la vista
+  const cur = $('tabbar').querySelector('.tab[aria-current]');
+  if (cur && $('tabbar').scrollWidth > $('tabbar').clientWidth) {
+    const bar = $('tabbar');
+    const l = cur.offsetLeft - 8, r = cur.offsetLeft + cur.offsetWidth + 8 - bar.clientWidth;
+    if (bar.scrollLeft > l) bar.scrollLeft = l; else if (bar.scrollLeft < r) bar.scrollLeft = r;
+  }
 
   const el = locked ? renderLock()
     : screen === 'summary' ? renderSummary()
@@ -2830,11 +2837,14 @@ function renderSim() {
   el.innerHTML = `
     <section class="hero">
       <p class="label">Renta ${y} · simulación</p>
-      <div class="net-row">
-        <p class="net amount ${refund ? 'pos' : 'neg'}">${money(Math.abs(c.result))}</p>
-        <button class="icon-btn sim-set" type="button" aria-label="Ajustes de la simulación" title="Ajustes">${icon('pencil', 20)}</button>
+      <div class="sim-result ${refund ? 'pos' : 'neg'}">
+        <p class="sr-kind">${icon('renta', 18)} ${refund ? 'Hacienda te devuelve' : 'Tienes que pagar a Hacienda'}</p>
+        <div class="net-row">
+          <p class="net amount ${refund ? 'pos' : 'neg'}">${money(Math.abs(c.result))}</p>
+          <button class="icon-btn sim-set" type="button" aria-label="Ajustes de la simulación" title="Ajustes">${icon('pencil', 20)}</button>
+        </div>
+        <p class="muted small sr-when">Resultado de la Renta de ${y}, que se presenta en ${y + 1} · Madrid, tributación individual</p>
       </div>
-      <p class="muted small">${refund ? 'A devolver' : 'A ingresar'} · se presenta en ${y + 1} · Madrid, tributación individual</p>
       ${mis && !mis.ok ? `<p class="small warn-line">${icon('alert', 13)} Las aportaciones al plan de empresa de UnderCTRL no coinciden con tus nóminas (ver abajo).</p>` : ''}
     </section>
     <section class="summary">
