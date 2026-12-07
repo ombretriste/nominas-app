@@ -3162,6 +3162,8 @@ body { overflow-x: clip; }
   .menu-item svg { width: 24px; height: 24px; }
   .sheet { max-width: 640px; padding: 26px 24px 22px; }
   .toast { bottom: calc(env(safe-area-inset-bottom) + 140px); } /* encima de perfiles y pestañas */
+  .evo-chart { max-height: 230px; } /* Evolución y Proyección: el gráfico no crece con todo el ancho */
+  .cat-row { font-size: 17.28px; } /* importes de las listas al tamaño de su concepto (×1,08, como en tools/ipad-scale.py) */
 }
 
 /* Simulador: el resultado en un recuadro, con lo que significa encima del importe */
@@ -3192,7 +3194,7 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .compact .net { font-size: 40.8px; } }
 @media (min-width: 700px) { .pill .amount { font-size: 22.8px; } }
 @media (min-width: 700px) { .legend { font-size: 15.6px; } }
-@media (min-width: 700px) { .cat-name { font-size: 20.4px; } }
+@media (min-width: 700px) { .cat-name { font-size: 18.36px; } }
 @media (min-width: 700px) { .row input { font: inherit; font-size: 20.4px; } }
 @media (min-width: 700px) { .empty { font-size: 18px; } }
 @media (min-width: 700px) { .add-btn { font-size: 19.2px; } }
@@ -3263,8 +3265,8 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .pill .label { font-size: 12px; } }
 @media (min-width: 700px) { .pill .amount { font-size: 25.2px; } }
 @media (min-width: 700px) { .sheet-title { font-size: 26.4px; } }
-@media (min-width: 700px) { .block .cat-name { font-size: 21.6px; } }
-@media (min-width: 700px) { .block .amount { font-size: 21.6px; } }
+@media (min-width: 700px) { .block .cat-name { font-size: 18.9px; } }
+@media (min-width: 700px) { .block .amount { font-size: 18.9px; } }
 @media (min-width: 700px) { .bs-head .label { font-size: 13.2px; } }
 @media (min-width: 700px) { .bs-total { font-size: 36px; } }
 @media (min-width: 700px) { .pill .amount { font-size: clamp(18px, 5.2vw, 25.2px); } }
@@ -3355,16 +3357,16 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .bk-main { font-size: 18px; } }
 @media (min-width: 700px) { .bk-main small { font-size: 14.4px; } }
 @media (min-width: 700px) { .bk-row .text-btn { font-size: 15.6px; } }
-@media (min-width: 700px) { .ts-list .cat-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .ts-list .cat-name small { font-size: 12.96px; } }
 @media (min-width: 700px) { .sub-label { font-size: 14.4px; } }
 @media (min-width: 700px) { .fold-amt { font-size: 16.8px; } }
 @media (min-width: 700px) { .cert-co { font-size: 18px; } }
 @media (min-width: 700px) { .cert-cols .cc-label { font-size: 14.4px; } }
 @media (min-width: 700px) { .cert-cols .cc-label small { font-size: 12px; } }
-@media (min-width: 700px) { .cert-extra .cat-row { font-size: 16.8px; } }
-@media (min-width: 700px) { .cert-extra .cat-name small { font-size: 14.4px; } }
-@media (min-width: 700px) { .cert-extra .cat-name { font-size: 16.8px; } }
-@media (min-width: 700px) { .evo-lbl { font-size: 11.4px; } }
+@media (min-width: 700px) { .cert-extra .cat-row { font-size: 15.12px; } }
+@media (min-width: 700px) { .cert-extra .cat-name small { font-size: 12.96px; } }
+@media (min-width: 700px) { .cert-extra .cat-name { font-size: 15.12px; } }
+@media (min-width: 700px) { .evo-lbl { font-size: 9.5px; } }
 @media (min-width: 700px) { .small-status { font-size: 16.8px; } }
 @media (min-width: 700px) { .decl-head .label { font-size: 13.2px; } }
 @media (min-width: 700px) { .decl-result { font-size: 38.4px; } }
@@ -3372,8 +3374,8 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .fc-steps { font-size: 16.8px; } }
 @media (min-width: 700px) { .fc-ref { font-size: 15.6px; } }
 @media (min-width: 700px) { .fc-src { font-size: 10.8px; } }
-@media (min-width: 700px) { .cat-row .cat-name { font-size: 19.2px; } }
-@media (min-width: 700px) { .cert-extra .cat-row .cat-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .cat-row .cat-name { font-size: 17.28px; } }
+@media (min-width: 700px) { .cert-extra .cat-row .cat-name { font-size: 15.12px; } }
 @media (min-width: 700px) { .pill-info { font: inherit; } }
 @media (min-width: 700px) { .pill-info .info-dot { font-size: 10.8px; } }
 @media (min-width: 700px) { .row .row-name { font-size: 20.4px; } }
@@ -3461,16 +3463,16 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .bk-main { font-size: 18px; } }
 @media (min-width: 700px) { .bk-main small { font-size: 14.4px; } }
 @media (min-width: 700px) { .bk-row .text-btn { font-size: 15.6px; } }
-@media (min-width: 700px) { .ts-list .cat-name small { font-size: 14.4px; } }
+@media (min-width: 700px) { .ts-list .cat-name small { font-size: 12.96px; } }
 @media (min-width: 700px) { .sub-label { font-size: 14.4px; } }
 @media (min-width: 700px) { .fold-amt { font-size: 16.8px; } }
 @media (min-width: 700px) { .cert-co { font-size: 18px; } }
 @media (min-width: 700px) { .cert-cols .cc-label { font-size: 14.4px; } }
 @media (min-width: 700px) { .cert-cols .cc-label small { font-size: 12px; } }
-@media (min-width: 700px) { .cert-extra .cat-row { font-size: 16.8px; } }
-@media (min-width: 700px) { .cert-extra .cat-name small { font-size: 14.4px; } }
-@media (min-width: 700px) { .cert-extra .cat-name { font-size: 16.8px; } }
-@media (min-width: 700px) { .evo-lbl { font-size: 11.4px; } }
+@media (min-width: 700px) { .cert-extra .cat-row { font-size: 15.12px; } }
+@media (min-width: 700px) { .cert-extra .cat-name small { font-size: 12.96px; } }
+@media (min-width: 700px) { .cert-extra .cat-name { font-size: 15.12px; } }
+@media (min-width: 700px) { .evo-lbl { font-size: 9.5px; } }
 @media (min-width: 700px) { .small-status { font-size: 16.8px; } }
 @media (min-width: 700px) { .decl-head .label { font-size: 13.2px; } }
 @media (min-width: 700px) { .decl-result { font-size: 38.4px; } }
@@ -3478,8 +3480,8 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .fc-steps { font-size: 16.8px; } }
 @media (min-width: 700px) { .fc-ref { font-size: 15.6px; } }
 @media (min-width: 700px) { .fc-src { font-size: 10.8px; } }
-@media (min-width: 700px) { .cat-row .cat-name { font-size: 19.2px; } }
-@media (min-width: 700px) { .cert-extra .cat-row .cat-name { font-size: 16.8px; } }
+@media (min-width: 700px) { .cat-row .cat-name { font-size: 17.28px; } }
+@media (min-width: 700px) { .cert-extra .cat-row .cat-name { font-size: 15.12px; } }
 @media (min-width: 700px) { .pill-info { font: inherit; } }
 @media (min-width: 700px) { .pill-info .info-dot { font-size: 10.8px; } }
 @media (min-width: 700px) { .info-actions .done-btn { font-size: 18px; } }
@@ -3496,9 +3498,10 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { :root[data-ui="apple"] .group h2.with-action .link-btn-text { font-size: 18px; } }
 @media (min-width: 700px) { :root[data-ui="apple"] .pill .label { font-size: 15.6px; } }
 @media (min-width: 700px) { :root[data-ui="apple"] .pill .amount { font-size: clamp(18px, 5vw, 24px); } }
-@media (min-width: 700px) { :root[data-ui="apple"] .block .cat-name, :root[data-ui="apple"] .block .amount { font-size: 20.4px; } }
+@media (min-width: 700px) { :root[data-ui="apple"] .block .cat-name, :root[data-ui="apple"] .block .amount { font-size: 17.85px; } }
 @media (min-width: 700px) { :root[data-ui="apple"] .sheet-title { font-size: 20.4px; } }
 @media (min-width: 700px) { :root[data-ui="apple"] .help-sec summary b { font-size: 20.4px; } }
 @media (min-width: 700px) { .tab { font-size: 16px; } }
+@media (min-width: 700px) { .cat-row { font-size: 17.28px; } }
 @media (min-width: 700px) { .sim-result .sr-kind { font-size: 20.4px; } }
 /* <<< iPad: letras más grandes */
