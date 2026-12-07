@@ -3105,18 +3105,22 @@ body { overflow-x: clip; }
 :root[data-ui="apple"] .help-sec summary .cat-icon { background: var(--accent-fill); }
 :root[data-ui="apple"] .help-sec summary b { font-size: 17px; }
 
-/* ===== iPad: pestañas como menú de botones (como SimulaCTRL), sin barra sólida abajo ===== */
+/* ===== iPad: pestañas como menú de botones (como SimulaCTRL) flotando abajo, sin barra sólida ===== */
 @media (min-width: 700px) {
-  .app { padding-bottom: calc(var(--profilebar-h) + env(safe-area-inset-bottom) + 40px); }
+  .app { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
   .tabbar {
-    position: sticky;
-    top: calc(52px + max(12px, env(safe-area-inset-top)));
-    left: auto; right: auto; bottom: auto;
+    position: fixed;
+    left: 50%; right: auto; top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 14px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 48px);
     height: auto;
     display: flex;
     justify-content: flex-start;
     gap: 2px;
-    margin: 2px 0 14px;
+    margin: 0;
+    box-shadow: 0 10px 30px var(--shadow);
     padding: 3px;
     border: 1px solid var(--line);
     border-radius: 14px;
@@ -3141,9 +3145,9 @@ body { overflow-x: clip; }
   :root[data-ui="apple"] .tab[aria-current] { background: var(--surface-2); color: var(--accent); box-shadow: 0 3px 8px rgba(0, 0, 0, .12), 0 3px 1px rgba(0, 0, 0, .04); }
   :root[data-ui="apple"][data-theme="light"] .tab[aria-current] { background: #fff; }
 
-  /* Perfiles: cápsula flotante centrada (sin barra sólida) */
+  /* Perfiles: cápsula flotante centrada, encima de las pestañas (sin barra sólida) */
   .profilebar, :root[data-ui="apple"] .profilebar {
-    left: 50%; right: auto; bottom: calc(env(safe-area-inset-bottom) + 14px);
+    left: 50%; right: auto; bottom: calc(env(safe-area-inset-bottom) + 80px); /* encima de las pestañas */
     transform: translateX(-50%);
     max-width: calc(100vw - 48px);
     height: auto; padding: 5px;
@@ -3157,6 +3161,7 @@ body { overflow-x: clip; }
   .menu-item { padding: 14px; gap: 14px; }
   .menu-item svg { width: 24px; height: 24px; }
   .sheet { max-width: 640px; padding: 26px 24px 22px; }
+  .toast { bottom: calc(env(safe-area-inset-bottom) + 140px); } /* encima de perfiles y pestañas */
 }
 
 /* Simulador: el resultado en un recuadro, con lo que significa encima del importe */
