@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '2.1.2';
+const APP_VERSION = '2.1.3';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -2684,7 +2684,12 @@ function forecastWork(p, y, fin) {
   const months = [];
   for (let m = lastM + 1; m <= 12; m++) {
     const ym = `${y}-${String(m).padStart(2, '0')}`;
-    const projNet = fin?.nomina?.[ym];
+    // Paga extra de ese mes ya cobrada y subida: está en lo cobrado. Si el líquido previsto de UnderCTRL
+    // aún la incluye (proyección anterior a subirla), se le resta para no contarla dos veces.
+    const paidExtra = slips.filter((s) => s.month === m && s.kind === 'extra');
+    const paidExtraNet = paidExtra.reduce((a, s) => a + slipTotals(s).net, 0);
+    let projNet = fin?.nomina?.[ym];
+    if (projNet && paidExtra.length && projNet > avg.net * 1.5) projNet = Math.max(0, projNet - paidExtraNet);
     const big = projNet && projNet > avg.net * 1.5; // la proyección ya incluye una paga extra ese mes
     const gross = projNet ? projNet * rate.grossPerNet : avg.gross;
     months.push({ m, kind: 'monthly', src: projNet ? 'UnderCTRL' : 'media', net: projNet || avg.net, gross, includesExtra: big });
@@ -3219,7 +3224,8 @@ function projCompute(p) {
       if (m < M || !pct) paidBefore += monthGross + ex; // los atrasos solo son del sueldo y las pagas
       if (m < start) continue;
       months.push({ m, kind: 'monthly', gross: round2(monthGross) });
-      if (ex) months.push({ m, kind: 'extra', gross: round2(ex) });
+      // La paga extra de un mes del año en curso que ya se ha subido está en lo cobrado: no se prevé otra vez
+      if (ex && !(y === y0 && paidY0.some((s) => s.kind === 'extra' && s.month === m))) months.push({ m, kind: 'extra', gross: round2(ex) });
       if (res) months.push({ m, kind: 'result', gross: round2(res), note: `${numPct(resPct)} × 14 × ${numStr2(fixedPrev)}` });
       if (pro) months.push({ m, kind: 'profit', gross: round2(pro) });
       if (bo) months.push({ m, kind: 'bonus', gross: round2(bo) });

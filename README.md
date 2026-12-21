@@ -2,7 +2,7 @@
 
 *by OmT Finance* · nombre provisional
 
-Versión **2.1.2**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
+Versión **2.1.3**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
 
 Web app (PWA) para guardar todas tus nóminas, con la misma estructura y estética que UnderCTRL pero en verde jade (turquesa–esmeralda–lima).
 
