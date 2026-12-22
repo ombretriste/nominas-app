@@ -3182,6 +3182,15 @@ body { overflow-x: clip; }
 .sim-result .net { margin: 0; }
 .sim-result .sr-when { margin: 4px 0 0; }
 
+/* «Simular la Renta»: recuadro propio, para que se distinga del resto de la pantalla */
+:root .block.sim-go {
+  border: 1.5px solid color-mix(in srgb, var(--block-color) 60%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--block-color) 12%, var(--surface));
+  min-height: 72px;
+}
+:root .block.sim-go .cat-name { font-weight: 600; }
+
 /* >>> iPad: letras más grandes (generado por tools/ipad-scale.py; no editar a mano) */
 @media (min-width: 700px) { body { font-size: 19.2px; } }
 @media (min-width: 700px) { button { font: inherit; } }

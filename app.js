@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '2.1.3';
+const APP_VERSION = '2.2.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -857,6 +857,16 @@ let navDir = null;
 let navScrollY = 0;
 let selYear = new Date().getFullYear();
 const openYears = new Set([String(new Date().getFullYear())]);
+// Si la app sigue abierta al cambiar de año, el año en curso pasa a ser el nuevo
+let calYear = selYear;
+function checkNewYear() {
+  const y = new Date().getFullYear();
+  if (y === calYear) return false;
+  if (selYear === calYear) selYear = y;
+  openYears.add(String(y));
+  calYear = y;
+  return true;
+}
 
 // ---------- Deshacer ----------
 const undoStack = [];
@@ -1155,6 +1165,7 @@ async function changeSecurity(next, changePin = false) {
 }
 
 document.addEventListener('visibilitychange', () => {
+  const newYear = !document.hidden && checkNewYear();
   if (!unlocked) {
     if (!document.hidden && sync) syncNow(); // en la pantalla de entrada también se trae lo nuevo
     return;
@@ -1164,6 +1175,7 @@ document.addEventListener('visibilitychange', () => {
     if (sync?.dirty) syncNow(); // sube lo pendiente antes de salir
   } else if (session.get() || effectiveLevel() === 'none') {
     session.mark();
+    if (newYear) render();
     syncNow();
   } else {
     lockApp();
@@ -1206,7 +1218,12 @@ window.addEventListener('popstate', () => {
 history.replaceState({ pay: 0 }, '');
 
 // dir: 'forward' (entra desde la derecha) | 'back' (desde la izquierda) | null (sin animación)
+let simBackYear = null; // año que se veía en Renta al abrir la simulación de otro
 function go(next, dir = null, fromPop = false) {
+  if (screen === 'sim' && next !== 'sim') {
+    if (simBackYear) selYear = simBackYear;
+    simBackYear = null;
+  }
   if (!fromPop) syncHistory(next);
   // De las nóminas (slip:id) no se envía cuál
   if (next !== screen && next !== 'lock') track(`/pantalla/${next.split(':')[0]}`);
@@ -1334,6 +1351,7 @@ const HELP = [
   ] },
   { icon: 'sim', title: 'Simulador de la Renta', items: [
     'En Renta, en los años sin la declaración presentada (siempre en el año en curso), <b>Simular la Renta</b> estima el resultado con tus nóminas y la <b>previsión hasta diciembre</b>.',
+    'Al empezar un año se abre con su simulación, y la del <b>año anterior</b> sigue al lado hasta que subas su declaración presentada.',
     'Aplica las escalas estatal y de Madrid, los planes de pensiones con sus límites, la compensación de pérdidas pendientes, los mínimos personales de tu última declaración, donativos y ajustes a mano.',
     'Al tocar <b>Previsión hasta diciembre</b> o <b>Tipo medio</b> se explica cómo se ha calculado, tramo a tramo.',
   ] },
@@ -2487,23 +2505,29 @@ function certSection(p, cert) {
     </section>`;
 }
 
-// Simulador: solo en los años sin la declaración presentada (siempre el año en curso).
-function simCard() {
+// Simulador: solo en los años sin la declaración presentada (siempre el año en curso). En el año en curso
+// se ve también la del año anterior mientras no se suba su declaración.
+const isFiled = (p, y) => p.decls.some((d) => d.year === y && !d.draft);
+function simCards() {
   if (isTotal()) return '';
   const p = currentProfile();
-  if (p.decls.some((d) => d.year === selYear && !d.draft)) return '';
-  const S = simInputs(p, selYear);
+  const prev = selYear - 1;
+  const both = selYear === new Date().getFullYear() && p.slips.some((s) => s.year === prev);
+  return [selYear, ...(both ? [prev] : [])].filter((y) => !isFiled(p, y)).map((y) => simCard(p, y)).join('');
+}
+function simCard(p, y) {
+  const S = simInputs(p, y);
   const r = calcRenta(S.x).result;
   const what = [S.slips.length ? 'tus nóminas' : '', S.fc.total ? 'la previsión hasta diciembre' : '', S.fin ? 'UnderCTRL' : ''].filter(Boolean);
   return `
     <section class="group">
-      <button class="block sim-go" type="button" style="--block-color:#22d3ee">
+      <button class="block sim-go" type="button" data-sim-year="${y}" style="--block-color:#22d3ee">
         <span class="cat-icon" style="color:#22d3ee">${icon('sim')}</span>
-        <span class="cat-text"><span class="cat-name">Simular la Renta ${selYear}</span><span class="muted small">${what.length ? `Con ${what.join(', ').replace(/, ([^,]*)$/, ' y $1')}` : 'Aún sin datos de este año'}</span></span>
+        <span class="cat-text"><span class="cat-name">Simular la Renta ${y}</span><span class="muted small">${what.length ? `Con ${what.join(', ').replace(/, ([^,]*)$/, ' y $1')}` : 'Aún sin datos de este año'}</span></span>
         <span class="amount ${r < 0 ? 'pos' : 'neg'}">${money(Math.abs(r))}</span>
         <span class="chev">${icon('chevron', 16)}</span>
       </button>
-      <p class="muted small amort-note">${r < 0 ? 'A devolver' : 'A ingresar'}, según la simulación. Cuando subas la declaración presentada se verá ella en su lugar.</p>
+      <p class="muted small amort-note">${r < 0 ? 'A devolver' : 'A ingresar'}, según la simulación. Cuando subas la declaración presentada de ${y} se verá ella en su lugar.</p>
     </section>`;
 }
 
@@ -2524,7 +2548,7 @@ function renderRenta() {
       <div class="pill"><span class="label">Seguridad Social</span><span class="amount neg">${money(-r.ss)}</span></div>
     </section>
     ${yearSelector()}
-    ${simCard()}
+    ${simCards()}
     ${viewProfiles().flatMap((p) => p.decls.filter((d) => d.year === selYear).map((d) => declSection(p, d))).join('')}
     ${viewProfiles().flatMap((p) => p.certs.filter((c) => c.year === selYear).map((c) => certSection(p, c))).join('')}
     ${isTotal() || currentProfile().certs.some((c) => c.year === selYear) ? '' : `
@@ -2555,7 +2579,11 @@ function renderRenta() {
     </section>` : ''}
     <p class="muted small amort-note">Referencia calculada con tus nóminas. Lo que vale para la declaración es el certificado de retenciones de la empresa.</p>`;
   bindYearSelector(el);
-  el.querySelector('.sim-go')?.addEventListener('click', () => go('sim', 'forward'));
+  el.querySelectorAll('.sim-go').forEach((b) => b.addEventListener('click', () => {
+    simBackYear = selYear;
+    selYear = Number(b.dataset.simYear);
+    go('sim', 'forward');
+  }));
   el.querySelectorAll('.cert-add').forEach((btn) => btn.addEventListener('click', () => {
     const inp = document.createElement('input');
     inp.type = 'file';
@@ -2667,12 +2695,15 @@ const simSettings = (p, y) => ({ donativos: 0, donRecurrent: false, ppExtra: 0, 
   otrosGastos: OTROS_GASTOS_TRABAJO, exclude: {}, ...(p.sim?.[y] ?? {}) });
 const inYear = (date, y) => String(date || '').startsWith(`${y}-`);
 
-// Previsión de los meses que faltan del año en curso (y la paga extra pendiente).
+// Previsión de los meses que faltan del año en curso (y la paga extra pendiente). También del año
+// anterior: en enero puede faltar por subir la nómina de diciembre.
 function forecastWork(p, y, fin) {
   const now = new Date();
-  if (y !== now.getFullYear()) return { months: [], total: null };
+  const past = y === now.getFullYear() - 1;
+  if (y !== now.getFullYear() && !past) return { months: [], total: null };
   const slips = p.slips.filter((s) => s.year === y);
-  const monthly = sortSlips(p.slips.filter((s) => s.kind === 'monthly')).slice(0, 3);
+  if (past && (!slips.some((s) => s.kind === 'monthly') || slips.some((s) => s.kind === 'monthly' && s.month === 12))) return { months: [], total: null };
+  const monthly = sortSlips(p.slips.filter((s) => s.kind === 'monthly' && s.year <= y)).slice(0, 3);
   if (!monthly.length) return { months: [], total: null, missing: true };
   const ts = monthly.map(slipTotals);
   const sum = (k) => ts.reduce((a, t) => a + t[k], 0);
@@ -2769,6 +2800,9 @@ function simInputs(p, y) {
   // Pérdidas pendientes de la última declaración: se compensan durante los 4 años siguientes al de origen.
   // Sin el año de origen (declaraciones subidas antes de la v1.3.0) no se aplican.
   const pendValid = last?.v.perdidas && last.v.perdidasYear && last.v.perdidasYear + 4 >= y ? last.v.perdidas : 0;
+  // Si el año anterior también está sin presentar, solo queda lo que no se compensa en su simulación
+  const before = pendValid && last.year < y - 1 && p.slips.some((s) => s.year === y - 1) ? simInputs(p, y - 1).x : null;
+  const pend = before ? round2(before.perdidasPend - calcRenta(before).aplicPend) : pendValid;
   const f = fc.total ?? { gross: 0, irpf: 0, ss: 0, ppTrab: 0, ppCo: 0 };
   // Especie que tributa (no el comedor, el seguro médico ni las acciones, exentos con límites) y
   // su ingreso a cuenta, estimado con el % de IRPF del año
@@ -2776,14 +2810,14 @@ function simInputs(p, y) {
   const irpfPct = r.gross ? r.irpf / r.gross : (fc.rate?.irpf ?? 0);
   const iac = round2(espT * irpfPct);
   return {
-    set, fin, slips, r, fc, fy, last,
+    set, fin, slips, r, fc, fy, last, pendPrev: !!before,
     x: {
       dinerarias: round2(r.gross + r.caja + f.gross), especie: round2(espT + iac), ppCo: round2(r.ppCo + f.ppCo),
       ss: round2(r.ss + f.ss), union: r.union, otrosGastos: Number(set.otrosGastos) || 0,
       ppPersonal: round2(fy.ppPersonal + (Number(set.ppExtra) || 0)), ppTrab: round2(r.ppEmp + f.ppTrab),
       rcm: round2(incl.filter((it) => it.kind === 'rcm').reduce((a, it) => a + it.amount, 0) + (Number(set.rcmExtra) || 0)),
       gp: round2(incl.filter((it) => it.kind === 'gp').reduce((a, it) => a + it.amount, 0) + (Number(set.gpExtra) || 0)),
-      perdidasPend: pendValid,
+      perdidasPend: pend,
       minE: last?.v.minE ?? MIN_PERSONAL.estatal, minA: last?.v.minA ?? MIN_PERSONAL.madrid,
       donativos: Number(set.donativos) || 0, donRecurrent: !!set.donRecurrent, otrasDed: Number(set.dedExtra) || 0,
       retenciones: round2(r.irpf + r.cajaRet + iac + f.irpf + fy.divLocal + (Number(set.retExtra) || 0)),
@@ -2863,7 +2897,7 @@ function renderSim() {
     <section class="group"><h2>Rendimientos del trabajo</h2><div class="list ts-list">
       ${row('Nóminas cobradas', round2(S.r.gross + S.r.caja), `${nReal} ${nReal === 1 ? 'nómina' : 'nóminas'} de ${y}${S.r.caja ? ', con pagos por caja' : ''}`)}
       ${S.fc.total ? row(`Previsión hasta diciembre <span class="info-dot" aria-hidden="true">i</span>`, S.fc.total.gross,
-        `${fcM.length} ${fcM.length === 1 ? 'mes' : 'meses'}${fcE.length ? ` + ${fcE.length} paga extra` : ''} · ${fromUC ? `líquido de las proyecciones de UnderCTRL en ${fromUC}, ` : ''}bruto e IRPF según tus últimas nóminas · toca para ver el cálculo`,
+        `${fcM.length} ${fcM.length === 1 ? 'mes' : 'meses'}${fcE.length ? ` + ${fcE.length} ${fcE.length === 1 ? 'paga' : 'pagas'} extra` : ''} · ${fromUC ? `líquido de las proyecciones de UnderCTRL en ${fromUC}, ` : ''}bruto e IRPF según tus últimas nóminas · toca para ver el cálculo`,
         '', 'data-fc role="button" tabindex="0" aria-label="Ver cómo se calcula la previsión hasta diciembre"') : ''}
       ${S.fc.missing ? '<p class="empty muted small">Sube alguna nómina para prever el resto del año.</p>' : ''}
       ${row('Retribuciones en especie', S.x.especie, 'Las que tributan, con su ingreso a cuenta (comedor, seguro médico y acciones están exentos)')}
@@ -2889,7 +2923,7 @@ function renderSim() {
       </div>`).join('') || `<p class="empty muted small">${S.fin ? `Sin ventas, dividendos ni reembolsos en ${y}.` : 'Vincula UnderCTRL para incluir acciones, dividendos y fondos.'}</p>`}
       ${Number(S.set.gpExtra) ? row('Otras ganancias o pérdidas', S.set.gpExtra, 'Ajustes') : ''}
       ${Number(S.set.rcmExtra) ? row('Otro capital mobiliario', S.set.rcmExtra, 'Ajustes') : ''}
-      ${c.aplicPend ? row('Pérdidas de años anteriores compensadas', -c.aplicPend, `De ${S.last.v.perdidasYear}, según tu declaración de ${S.last.year}${S.last.year < y - 1 ? `; si las usaste en ${S.last.year + 1}${S.last.year + 1 < y - 1 ? `–${y - 1}` : ''} será menos` : ''}`, 'neg') : ''}
+      ${c.aplicPend ? row('Pérdidas de años anteriores compensadas', -c.aplicPend, `De ${S.last.v.perdidasYear}, según tu declaración de ${S.last.year}${S.pendPrev ? `, sin lo ya compensado en la simulación de ${y - 1}` : S.last.year < y - 1 ? `; si las usaste en ${S.last.year + 1}${S.last.year + 1 < y - 1 ? `–${y - 1}` : ''} será menos` : ''}`, 'neg') : ''}
       ${S.last?.v.perdidas && !S.last.v.perdidasYear ? `<p class="empty muted small">Tu declaración de ${S.last.year} tiene ${money(S.last.v.perdidas)} de pérdidas pendientes, pero no se sabe de qué año son: vuelve a subirla para tenerlas en cuenta.</p>` : ''}
       ${row('Base liquidable del ahorro', c.bla)}
     </div>
@@ -2996,7 +3030,7 @@ function openForecastInfo(S, y) {
   back.innerHTML = `
     <div class="sheet fc-sheet" role="dialog" aria-modal="true" aria-label="Cómo se calcula la previsión">
       <h2 class="sheet-title">Previsión hasta diciembre</h2>
-      <p class="muted small">Los meses de ${y} que aún no tienen nómina${fc.lastM ? ` (de ${MONTHS[fc.lastM]} a diciembre)` : ''} se estiman así:</p>
+      <p class="muted small">Los meses de ${y} que aún no tienen nómina${fc.lastM ? ` (${fc.lastM === 11 ? 'diciembre' : `de ${MONTHS[fc.lastM]} a diciembre`})` : ''} se estiman así:</p>
       <ol class="fc-steps">
         <li><b>Nóminas de referencia.</b> Tus ${fc.ref.length} últimas nóminas mensuales:
           <span class="fc-ref">${fc.ref.map((s) => { const t = slipTotals(s); return `${mon(s.month)} ${s.year}: ${money(t.gross)} bruto, ${money(t.net)} líquido`; }).join('<br>')}</span>
