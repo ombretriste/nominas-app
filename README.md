@@ -2,7 +2,7 @@
 
 *by OmT Finance* · nombre provisional
 
-Versión **2.2.0**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
+Versión **2.3.0**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
 
 Web app (PWA) para guardar todas tus nóminas, con la misma estructura y estética que UnderCTRL pero en verde jade (turquesa–esmeralda–lima).
 
@@ -25,7 +25,7 @@ Web app (PWA) para guardar todas tus nóminas, con la misma estructura y estéti
 - **Vínculo con UnderCTRL** (desde el simulador): con la nube activada en las dos apps con el mismo usuario y la misma base de datos Upstash; las personas se emparejan por el nombre. La contraseña de UnderCTRL se pide una vez para derivar sus claves (no se guarda). En sentido contrario, UnderCTRL lee de aquí las aportaciones al plan de empresa de las nóminas.
 - **Documentos** (menú ⋯): todos los PDF de nóminas y certificados, con visor (las páginas se dibujan con pdf.js; zoom con dos dedos, doble toque o botones − / +, y se vuelven a dibujar nítidas al ampliar).
 - **Instrucciones de uso** (menú ⋯): 12 apartados plegables que explican cada parte de la app (`HELP` en `app.js`), como en UnderCTRL.
-- **Menú ⋯**: documentos, instrucciones, perfiles (una persona por perfil y «Total»), opciones de visualización (oscuro/claro/automático y **estilo**: *Apple* por defecto —fondo liso, listas agrupadas, iconos en cuadrados de color, SF Pro Rounded en las cifras y colores del sistema; `html[data-ui="apple"]` al final de `styles.css`— u *OmT*, el de siempre, con 4 fondos: Jade, Océano, Bosque y Atardecer), importar/exportar copia (con los documentos), nivel de seguridad y bloquear.
+- **Menú ⋯** (por bloques desplegables desde 2.3.0, como UnderCTRL: **Documentos** suelto arriba; **Ajustes** con perfiles, visualización y nivel de seguridad; **Nube y copias** con sincronización e importar/exportar copia; **Ayuda** con instrucciones e información; **Bloquear** suelto al final; solo un bloque abierto a la vez): documentos, instrucciones, perfiles (una persona por perfil y «Total»), opciones de visualización (oscuro/claro/automático y **estilo**: *Apple* por defecto —fondo liso, listas agrupadas, iconos en cuadrados de color, SF Pro Rounded en las cifras y colores del sistema; `html[data-ui="apple"]` al final de `styles.css`— u *OmT*, el de siempre, con 4 fondos: Jade, Océano, Bosque y Atardecer), importar/exportar copia (con los documentos), nivel de seguridad y bloquear.
 - **Sincronización en la nube** (menú ⋯), como en UnderCTRL: crear cuenta con usuario, contraseña y la misma **clave de registro**; datos y PDF **cifrados de extremo a extremo** (PBKDF2 + AES-256-GCM) antes de subirse. Copia de seguridad semanal de los datos. La cuenta es independiente de la de UnderCTRL aunque uses el mismo usuario.
 - Deshacer, ocultar importes (ojo) y datos de ejemplo para ver el boceto.
 

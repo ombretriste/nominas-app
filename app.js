@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.3.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -29,6 +29,7 @@ const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 's
 const KINDS = { monthly: 'Mensual', extra: 'Paga extra', arrears: 'Atrasos' };
 
 const ICONS = {
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.28-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.18l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.9.7c0 1.7-2.5 2.2-2.5 3.8"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>',
   summary: '<path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>',
@@ -1319,14 +1320,14 @@ function swapView(el, dir) {
 const HELP = [
   { icon: 'lock', title: 'Primeros pasos', items: [
     '<b>Instálala en el móvil</b> para abrirla como una app más: en el iPhone o iPad, desde Safari, botón Compartir › <b>Añadir a pantalla de inicio</b>; en Android, desde Chrome, menú de los tres puntos › <b>Instalar aplicación</b>. En el ordenador funciona en el navegador.',
-    'Al abrirla se entra con <b>Face ID</b> (o Touch ID, huella o Windows Hello), con un <b>código</b> o sin protección, según lo elegido en <b>⋯ › Nivel de seguridad</b>. Si sales y vuelves en menos de 2 minutos no se vuelve a pedir; <b>⋯ › Bloquear</b> la cierra al momento.',
+    'Al abrirla se entra con <b>Face ID</b> (o Touch ID, huella o Windows Hello), con un <b>código</b> o sin protección, según lo elegido en <b>⋯ › Ajustes › Nivel de seguridad</b>. Si sales y vuelves en menos de 2 minutos no se vuelve a pedir; <b>⋯ › Bloquear</b> la cierra al momento.',
     'Las nóminas y sus PDF se guardan <b>en el dispositivo</b>. Para tenerlos en varios (móvil, iPad, ordenador) activa la sincronización en la nube (más abajo).',
     'La flecha de arriba a la izquierda, o <b>deslizar desde el borde izquierdo</b>, vuelve a la pantalla anterior. El botón de la flecha curva <b>deshace</b> el último cambio y el del <b>ojo</b> oculta todas las cifras (por si alguien mira la pantalla).',
     'El <b>selector de año</b> de arriba cambia el año de todas las pantallas; se desliza para ver los años anteriores.',
   ] },
   { icon: 'users', title: 'Personas y totales', items: [
     'Cada <b>perfil</b> es una persona con sus nóminas, certificados y declaraciones. «Total» suma a todas.',
-    'Se cambia de perfil con la barra de abajo. Se añaden, renombran y eliminan en <b>⋯ › Administrar perfiles</b>.',
+    'Se cambia de perfil con la barra de abajo. Se añaden, renombran y eliminan en <b>⋯ › Ajustes › Administrar perfiles</b>.',
     'En «Total» las cifras se ven sumadas y no se suben documentos: para subir algo, elige antes la persona.',
   ] },
   { icon: 'summary', title: 'Resumen', items: [
@@ -1370,13 +1371,13 @@ const HELP = [
     'PayCTRL toma de UnderCTRL los planes de pensiones, las acciones vendidas, los dividendos (con sus retenciones) y los reembolsos de fondos para simular la Renta. UnderCTRL toma de aquí las aportaciones al plan de empresa, la nómina prevista y el resultado de la Renta para sus proyecciones.',
   ] },
   { icon: 'cloud', title: 'Nube y copias', items: [
-    '<b>⋯ › Sincronización en la nube</b>: con un usuario y una contraseña, tus datos y los PDF se guardan cifrados y se mantienen iguales en todos tus dispositivos. Para crear la cuenta hace falta la clave de registro. Si olvidas la contraseña, los datos de la nube no se pueden recuperar.',
+    '<b>⋯ › Nube y copias › Sincronización en la nube</b>: con un usuario y una contraseña, tus datos y los PDF se guardan cifrados y se mantienen iguales en todos tus dispositivos. Para crear la cuenta hace falta la clave de registro. Si olvidas la contraseña, los datos de la nube no se pueden recuperar.',
     'Con la nube activa se guarda además una <b>copia de seguridad</b> cifrada cada semana.',
-    '<b>⋯ › Importar/exportar copia</b>: guarda todos los datos, documentos incluidos, en un archivo para pasarlos a otro dispositivo sin usar la nube.',
-    '<b>⋯ › Opciones de visualización</b>: modo oscuro, claro o automático y el fondo.',
+    '<b>⋯ › Nube y copias › Importar/exportar copia</b>: guarda todos los datos, documentos incluidos, en un archivo para pasarlos a otro dispositivo sin usar la nube.',
+    '<b>⋯ › Ajustes › Opciones de visualización</b>: modo oscuro, claro o automático y el fondo.',
   ] },
   { icon: 'shield', title: 'Seguridad y privacidad', items: [
-    'En <b>⋯ › Nivel de seguridad</b> se elige, en cada dispositivo, entrar con Face ID (o la biometría que tenga), con un código o sin protección.',
+    'En <b>⋯ › Ajustes › Nivel de seguridad</b> se elige, en cada dispositivo, entrar con Face ID (o la biometría que tenga), con un código o sin protección.',
     'Con la nube, tus datos se <b>cifran en el dispositivo</b> antes de subirse: ni el servidor ni nadie más puede leerlos sin tu contraseña.',
     'Los PDF se leen en el propio dispositivo: no se envían a ningún servidor para leerlos. El <b>ojo</b> de arriba oculta las cifras cuando estás con más gente.',
   ] },
@@ -1403,30 +1404,55 @@ function renderHelp() {
   return el;
 }
 
+// Por temas: cada bloque (con `items`) despliega sus opciones debajo; solo hay uno abierto a la vez.
+// Documentos y Bloquear van sueltos, a un toque.
 const MENU = [
   { label: 'Documentos', icon: 'documents', run: () => go('documents', screen === 'documents' ? null : 'forward') },
-  { label: 'Administrar perfiles', icon: 'users', run: () => openProfilesSheet() },
-  { label: 'Opciones de visualización', icon: 'palette', run: () => openDisplaySheet() },
-  { label: 'Sincronización en la nube', icon: 'cloud', run: () => openSyncSheet() },
-  { label: 'Importar/exportar copia', icon: 'swap', run: () => openBackupSheet() },
-  { label: 'Nivel de seguridad', icon: 'shield', run: () => openSecuritySheet() },
+  { label: 'Ajustes', icon: 'gear', items: [
+    { label: 'Administrar perfiles', run: () => openProfilesSheet() },
+    { label: 'Opciones de visualización', run: () => openDisplaySheet() },
+    { label: 'Nivel de seguridad', run: () => openSecuritySheet() },
+  ] },
+  { label: 'Nube y copias', icon: 'cloud', items: [
+    { label: 'Sincronización en la nube', run: () => openSyncSheet() },
+    { label: 'Importar/exportar copia', run: () => openBackupSheet() },
+  ] },
+  { label: 'Ayuda', icon: 'help', items: [
+    { label: 'Instrucciones de uso', run: () => go('help', screen === 'help' ? null : 'forward') },
+    { label: 'Información', run: () => openInfoSheet() },
+  ] },
   { label: 'Bloquear', icon: 'lock', run: () => lockApp() },
-  { label: 'Instrucciones de uso', icon: 'help', run: () => go('help', screen === 'help' ? null : 'forward') },
-  { label: 'Información', icon: 'info', run: () => openInfoSheet() },
 ];
 function openPopover(anchor, items) {
   const menu = $('menu');
-  menu.innerHTML = items.map((m, i) =>
+  menu.innerHTML = items.map((m, i) => m.items ? `
+    <button class="menu-item menu-group" role="menuitem" aria-expanded="false" data-g="${i}">${icon(m.icon, 20)}<span>${m.label}</span><i class="menu-chev">${icon('chevron', 16)}</i></button>
+    <div class="menu-sub" role="group" aria-label="${m.label}" inert><div>
+      ${m.items.map((x, j) => `<button class="menu-item" role="menuitem" data-i="${i}" data-j="${j}"><span>${x.label}</span></button>`).join('')}
+    </div></div>` :
     `<button class="menu-item ${m.danger ? 'danger' : ''}" role="menuitem" data-i="${i}">${icon(m.icon, 20)}<span>${m.label}</span></button>`).join('');
-  menu.querySelectorAll('.menu-item').forEach((b) => b.addEventListener('click', () => {
+  const groups = [...menu.querySelectorAll('.menu-group')];
+  groups.forEach((g) => g.addEventListener('click', () => {
+    const open = g.getAttribute('aria-expanded') !== 'true';
+    groups.forEach((x) => {
+      const on = x === g && open;
+      x.setAttribute('aria-expanded', String(on));
+      x.nextElementSibling.inert = !on;
+    });
+  }));
+  menu.querySelectorAll('.menu-item[data-i]').forEach((b) => b.addEventListener('click', () => {
+    const m = items[b.dataset.i];
+    const it = b.dataset.j === undefined ? m : m.items[b.dataset.j];
     closeMenu();
-    trackLabel(items[b.dataset.i].label);
-    items[b.dataset.i].run();
+    trackLabel(it.label);
+    it.run();
   }));
   const r = anchor.getBoundingClientRect();
   menu.style.top = `${r.bottom + 6}px`;
   menu.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+  menu.style.maxHeight = `${Math.max(160, window.innerHeight - r.bottom - 18)}px`;
   menu.hidden = false;
+  menu.scrollTop = 0;
 }
 function openMenu() {
   openPopover($('menu-btn'), MENU);
@@ -4126,7 +4152,7 @@ function openLinkSheet() {
     back.innerHTML = `
       <div class="sheet" role="dialog" aria-modal="true" aria-label="Vincular con UnderCTRL">
         <h2 class="sheet-title">Vincular con UnderCTRL</h2>
-        <p class="muted small">Primero activa la <b>sincronización en la nube</b> (menú ⋯) con el mismo usuario que usas en UnderCTRL.</p>
+        <p class="muted small">Primero activa la <b>sincronización en la nube</b> (⋯ › Nube y copias) con el mismo usuario que usas en UnderCTRL.</p>
         <div class="body-actions"><span></span><button class="text-btn done-btn l-sync" type="button">Ir a la nube</button></div>
       </div>`;
     back.querySelector('.l-sync').addEventListener('click', openSyncSheet);

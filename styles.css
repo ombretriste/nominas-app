@@ -3191,6 +3191,20 @@ body { overflow-x: clip; }
 }
 :root .block.sim-go .cat-name { font-weight: 600; }
 
+/* ---------- Menú ⋯ por bloques (2.3.0) ---------- */
+.menu { overflow-y: auto; overscroll-behavior: contain; }
+.menu-group > span { flex: 1; text-align: left; }
+.menu-chev { display: grid; margin-left: 10px; transition: transform .22s; }
+.menu-item .menu-chev svg { color: var(--muted); }
+.menu-group[aria-expanded="true"] .menu-chev { transform: rotate(90deg); }
+.menu-group[aria-expanded="true"] > span { font-weight: 600; }
+.menu-sub { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows .22s ease, visibility .22s; }
+.menu-sub > div { min-height: 0; overflow: hidden; }
+.menu-group[aria-expanded="true"] + .menu-sub { grid-template-rows: 1fr; visibility: visible; }
+.menu-sub .menu-item { padding: 10px 12px 10px 44px; font-size: 15px; text-align: left; }
+@media (min-width: 700px) { .menu-sub .menu-item { padding: 12px 14px 12px 52px; } }
+@media (prefers-reduced-motion: reduce) { .menu-sub, .menu-chev { transition: none; } }
+
 /* >>> iPad: letras más grandes (generado por tools/ipad-scale.py; no editar a mano) */
 @media (min-width: 700px) { body { font-size: 19.2px; } }
 @media (min-width: 700px) { button { font: inherit; } }
@@ -3513,4 +3527,5 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .tab { font-size: 16px; } }
 @media (min-width: 700px) { .cat-row { font-size: 17.28px; } }
 @media (min-width: 700px) { .sim-result .sr-kind { font-size: 20.4px; } }
+@media (min-width: 700px) { .menu-sub .menu-item { font-size: 18px; } }
 /* <<< iPad: letras más grandes */
