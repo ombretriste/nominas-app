@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '2.4.4';
+const APP_VERSION = '2.4.5';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -3001,7 +3001,7 @@ function renderSim() {
        <p class="muted small amort-note">Para sumar tus planes de pensiones, acciones vendidas, dividendos, fondos y la nómina prevista.</p>`
     : `<button class="block sim-link" type="button" style="--block-color:#22d3ee">
         <span class="cat-icon" style="color:#22d3ee">${icon('swap')}</span>
-        <span class="cat-text"><span class="cat-name">UnderCTRL</span><span class="muted small">${linkError ? esc(linkError)
+        <span class="cat-text"><span class="cat-name">UnderCTRL</span><span class="muted small">${link.bad ? 'Escribe la contraseña actual' : linkError ? esc(linkError)
           : S.fin ? `«${esc(S.fin.name)}» · datos del ${new Date(linkData.at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}`
           : `No hay ninguna persona llamada «${esc(p.name)}» en UnderCTRL${Object.keys(linkData?.people ?? {}).length ? ` (hay: ${Object.values(linkData.people).map((x) => esc(x.name)).join(', ')})` : ''}`}</span></span>
         <span class="chev">${icon('chevron', 16)}</span>
@@ -4382,10 +4382,11 @@ function openSyncSheet() {
 // para derivar aquí sus claves (nunca se guarda). Las personas se emparejan por su nombre.
 const LINK_KEY = 'nominas:link';
 const LINK_DATA_KEY = 'nominas:linkData';
-let link = load(LINK_KEY, null);         // { username, user, auth, key }
+let link = load(LINK_KEY, null);         // { username, user, auth, key, bad: contraseña rechazada }
 let linkData = load(LINK_DATA_KEY, null); // { at, people: { nombre normalizado: extracto } }
 let linkError = '';
-let linkBusy = false;
+let linkBusy = null; // vínculo con una lectura en curso
+const LINK_BAD = 'UnderCTRL ya no acepta la contraseña con la que se vinculó.';
 const normName = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 
 async function derivePeerAccount(username, password) {
@@ -4445,24 +4446,39 @@ function extractFinance(fin) {
   return people;
 }
 
-async function refreshLink({ interactive = false } = {}) {
-  if (!sync || !link || linkBusy) return false;
-  linkBusy = true;
+// Lee los datos de UnderCTRL con el vínculo guardado o, al vincular, con uno nuevo (`candidate`), que solo
+// lo sustituye si funciona; si no, lanza el error. Si UnderCTRL rechaza la contraseña (se ha cambiado allí),
+// el vínculo queda marcado y no se insiste: cada fallo gasta los intentos de esta conexión también en UnderCTRL.
+async function refreshLink({ interactive = false, candidate = null } = {}) {
+  const used = candidate ?? link;
+  if (!sync || !used || used.bad || linkBusy === used) return false;
+  linkBusy = used;
+  const stale = () => !candidate && link !== used; // se ha vuelto a vincular (o desvinculado) mientras tanto
   try {
-    const out = await syncCall('peer-pull', { peer: { user: link.user, auth: link.auth } });
-    linkData = { at: Date.now(), people: out.blob ? extractFinance(await decryptWith(link.key, out.blob)) : {} };
+    const out = await syncCall('peer-pull', { peer: { user: used.user, auth: used.auth } });
+    const people = out.blob ? extractFinance(await decryptWith(used.key, out.blob)) : {};
+    if (stale()) return false;
+    if (candidate) { link = candidate; save(LINK_KEY, link); }
+    linkData = { at: Date.now(), people };
     save(LINK_DATA_KEY, linkData);
     linkError = '';
     if (refreshOutlook()) persist(); // la Renta simulada usa estos datos
     if (unlocked && screen === 'sim') render();
     return true;
   } catch (err) {
+    if (candidate) throw err;
     console.warn(err);
+    if (stale()) return false;
     linkError = linkErrorText(err);
+    if (err.message === 'peer-auth') {
+      link.bad = true;
+      if (load(LINK_KEY, null)?.auth === link.auth) save(LINK_KEY, link);
+      if (unlocked && screen === 'sim') render();
+    }
     if (interactive) showToast(linkError, { warn: true });
     return false;
   } finally {
-    linkBusy = false;
+    if (linkBusy === used) linkBusy = null;
   }
 }
 const finPerson = (p) => linkData?.people?.[normName(p.name)] ?? null;
@@ -4483,7 +4499,7 @@ function openLinkSheet() {
   back.innerHTML = `
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Vincular con UnderCTRL">
       <h2 class="sheet-title">Vincular con UnderCTRL</h2>
-      ${link ? `
+      ${link && !link.bad ? `
       <p>Vinculado como <b>${esc(link.username)}</b></p>
       <p class="muted small">${linkError ? esc(linkError) : linkData?.at ? `Datos de UnderCTRL del ${new Date(linkData.at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}` : 'Pendiente'}</p>
       ${names.length ? `<p class="muted small">Personas en UnderCTRL: ${names.map(esc).join(', ')}. Se emparejan por el nombre con las de PayCTRL.</p>` : ''}
@@ -4492,13 +4508,15 @@ function openLinkSheet() {
         <button class="text-btn l-off" type="button">Desvincular</button>
         <button class="text-btn l-close" type="button">Cerrar</button>
       </div>` : `
+      ${link ? `<p class="error">${LINK_BAD} Escribe la actual.</p>${linkData?.at ? `<p class="muted small">Mientras tanto se usan los datos del ${new Date(linkData.at).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short' })}.</p>` : ''}` : ''}
       <p class="muted small">El simulador de la Renta leerá de UnderCTRL tus planes de pensiones, acciones vendidas, dividendos, fondos y la nómina prevista en tus proyecciones. Usa la cuenta de la nube <b>${esc(sync.username)}</b>: introduce la contraseña de UnderCTRL de ese mismo usuario (no se guarda).</p>
       <label class="field"><span>Contraseña de UnderCTRL</span><input class="l-pass" type="password" autocomplete="current-password" maxlength="128"></label>
       <p class="error l-err" role="alert"></p>
       <div class="body-actions">
         <button class="text-btn l-cancel" type="button">Cancelar</button>
         <button class="text-btn done-btn l-go" type="button">Vincular</button>
-      </div>`}
+      </div>
+      ${link ? '<div class="choice-list"><button class="text-btn l-off" type="button">Desvincular</button></div>' : ''}`}
     </div>`;
   const q = (sel) => back.querySelector(sel);
   q('.l-close')?.addEventListener('click', closeSheet);
@@ -4515,14 +4533,13 @@ function openLinkSheet() {
     if (!pass) return void (q('.l-err').textContent = 'Introduce la contraseña.');
     const btn = q('.l-go');
     btn.disabled = true; btn.textContent = 'Un momento…';
-    link = await derivePeerAccount(sync.username, pass);
-    if (await refreshLink()) {
-      save(LINK_KEY, link);
+    try {
+      if (!await refreshLink({ candidate: await derivePeerAccount(sync.username, pass) })) throw new Error('no-sync');
       closeSheet(); render();
       showToast('Vinculado con UnderCTRL.');
-    } else {
-      q('.l-err').textContent = linkError;
-      link = load(LINK_KEY, null);
+    } catch (err) {
+      console.warn(err);
+      q('.l-err').textContent = linkErrorText(err);
       btn.disabled = false; btn.textContent = 'Vincular';
     }
   });
