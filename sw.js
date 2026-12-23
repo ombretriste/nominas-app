@@ -1,5 +1,5 @@
 // Cache simple para que la app abra sin conexión.
-const CACHE = 'nominas-v45';
+const CACHE = 'nominas-v46';
 const ASSETS = ['./', 'index.html', 'boot.js', 'styles.css', 'app.js', 'manifest.json', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -28,4 +28,22 @@ self.addEventListener('fetch', (e) => {
       })
       .catch(() => caches.match(e.request))
   );
+});
+
+// ---------- Avisos ----------
+// El push llega vacío (el servidor no conoce la nómina): el texto se pone aquí.
+self.addEventListener('push', (e) => {
+  e.waitUntil(self.registration.showNotification('Nueva nómina o documento', {
+    body: 'Ábrelo en PayCTRL: se lee y se guarda solo.',
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'nominas-inbox', renotify: true,
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const [win] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (!win) return self.clients.openWindow('./');
+    win.postMessage({ type: 'inbox' });
+    return win.focus();
+  })());
 });

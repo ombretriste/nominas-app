@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -1373,6 +1373,7 @@ const HELP = [
   { icon: 'cloud', title: 'Nube y copias', items: [
     '<b>⋯ › Nube y copias › Sincronización en la nube</b>: con un usuario y una contraseña, tus datos y los PDF se guardan cifrados y se mantienen iguales en todos tus dispositivos. Para crear la cuenta hace falta la clave de registro. Si olvidas la contraseña, los datos de la nube no se pueden recuperar.',
     'Con la nube activa se guarda además una <b>copia de seguridad</b> cifrada cada semana.',
+    '<b>⋯ › Nube y copias › Nóminas automáticas</b>: con la nube activada, el programa <b>InboxCTRL</b> de tu Mac vigila la carpeta donde guardas las nóminas y manda aquí las nuevas, cifradas. Con los avisos activados llega una notificación, y al abrir la app se leen y se guardan solas. Con varias personas, cada una va a la suya comparando el DNI del PDF con el de sus nóminas anteriores (no se guarda); si no está claro, la app pregunta.',
     '<b>⋯ › Nube y copias › Importar/exportar copia</b>: guarda todos los datos, documentos incluidos, en un archivo para pasarlos a otro dispositivo sin usar la nube.',
     '<b>⋯ › Ajustes › Opciones de visualización</b>: modo oscuro, claro o automático y el fondo.',
   ] },
@@ -1415,6 +1416,7 @@ const MENU = [
   ] },
   { label: 'Nube y copias', icon: 'cloud', items: [
     { label: 'Sincronización en la nube', run: () => openSyncSheet() },
+    { label: 'Nóminas automáticas', run: () => openAutoSheet() },
     { label: 'Importar/exportar copia', run: () => openBackupSheet() },
   ] },
   { label: 'Ayuda', icon: 'help', items: [
@@ -2068,60 +2070,88 @@ function renderSlip(s, p) {
 // ---------- Subir nóminas ----------
 // Los PDF se leen solos (mes, tipo, empresa y todos los conceptos). Se pueden elegir varios a la vez.
 // Si un archivo no se puede leer (una foto, otro formato), se abre el formulario para meterla a mano.
-async function importFiles(fileList, owner) {
+// Elegir una carpeta entera (en el iPhone, desde Archivos; Safari no deja recordarla)
+const canPickFolder = 'webkitdirectory' in document.createElement('input');
+const docRef = (id, f) => ({ id, name: f.name, type: f.type || 'application/pdf', size: f.size });
+// Qué es un archivo: { kind: 'decl' | 'cert' | 'slip', r } si se lee entero; 'review' (con lo leído, para
+// revisarlo) o 'bad' (no se reconoce).
+async function readDoc(f) {
+  if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return { kind: 'bad' };
+  const attempt = async (fn) => { try { return await fn(f); } catch (e) { console.warn(e); return null; } };
+  const d = await attempt(readDeclPdf); // declaración de la Renta (Modelo 100)
+  if (d?.year) return { kind: 'decl', r: d };
+  const c = await attempt(readCertPdf); // certificado de retenciones
+  if (c?.year) return { kind: 'cert', r: c };
+  const r = await attempt(readPayslipPdf);
+  if (r?.year && r.month) return { kind: 'slip', r };
+  // Recibo en tabla por columnas (A3, Sage…): si cuadra con sus totales se guarda; si no, se revisa
+  const tb = await attempt(readTablePayslipPdf);
+  if (tb?.check && tb.year && tb.month) return { kind: 'slip', r: tb };
+  if (tb) return { kind: 'review', r: { ...tb, concepts: [], generic: true } }; // sin los conceptos, para poder corregir los importes
+  // Formato desconocido: lector general de totales, que se revisa antes de guardar
+  const g = await attempt(readGenericPayslipPdf);
+  return g ? { kind: 'review', r: g } : { kind: 'bad' };
+}
+// Declaración o certificado: se guarda en su año y sustituye al que hubiera
+async function storeYearDoc(f, { kind, r }, owner) {
+  const id = uid();
+  await files.put(id, f);
+  owner = profileById(owner.id) ?? owner; // una sincronización a la vez puede haber renovado los datos
+  const [list, norm] = kind === 'decl' ? ['decls', normDecl] : ['certs', normCert];
+  change(() => {
+    owner[list] = owner[list].filter((x) => x.year !== r.year);
+    owner[list].push(norm({ ...r, file: docRef(id, f) }));
+  });
+}
+// ¿De quién es un PDF? Se compara su DNI/NIE con los de los últimos PDF de cada persona. No se guarda
+// ningún DNI: se leen en el momento. Devuelve las personas que coinciden ([] si no se sabe).
+async function dniSet(f) {
+  const out = new Set();
+  const t = (await pdfText(f).catch(() => '')).toUpperCase();
+  for (const m of t.matchAll(/(?<![\dA-Z])([XYZ]?)[ -]?(\d{1,2}\.?\d{3}\.?\d{3})[ -]?([A-Z])(?![A-Z\d])/g)) {
+    const n = m[2].replace(/\./g, '');
+    if (n.length < 7) continue;
+    if ('TRWAGMYFPDXBNJZSQVHLCKE'[Number(({ X: '0', Y: '1', Z: '2' }[m[1]] ?? '') + n) % 23] === m[3]) out.add(`${m[1]}${n.padStart(8, '0')}${m[3]}`);
+  }
+  return out;
+}
+async function ownersOf(f, cache) {
+  const mine = await dniSet(f);
+  const hits = [];
+  for (const p of data.profiles) {
+    if (!cache.has(p.id)) {
+      const known = new Set();
+      const refs = [...p.slips.filter((x) => !x.demo).sort((a, b) => b.year - a.year || b.month - a.month), ...p.certs].map((x) => x.file).filter(Boolean);
+      for (const ref of refs.slice(0, 3)) {
+        const blob = await files.get(ref.id).catch(() => null);
+        if (blob) (await dniSet(blob)).forEach((x) => known.add(x));
+      }
+      cache.set(p.id, known);
+    }
+    if ([...cache.get(p.id)].some((x) => mine.has(x))) hits.push(p);
+  }
+  return hits;
+}
+// folder: al revisar una carpeta se saltan sin preguntar los PDF que no se reconocen, no se sustituyen los
+// certificados y declaraciones que ya están, y cada nómina va a su persona si se sabe quién es
+async function importFiles(fileList, owner, { folder = false } = {}) {
   const list = [...fileList];
   const done = [], skipped = [], review = [], certsDone = [], declsDone = [];
   showToast(`Leyendo ${list.length === 1 ? 'el archivo' : `${list.length} archivos`}…`);
-  const parsed = [];
+  const parsed = [], cache = new Map();
   for (const f of list) {
-    let r = null;
-    if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
-      // ¿Declaración de la Renta (Modelo 100)? Se guarda en su ejercicio (sustituye a la que hubiera).
-      try {
-        const d = await readDeclPdf(f);
-        if (d?.year) {
-          const id = uid();
-          await files.put(id, f);
-          change(() => {
-            owner.decls = owner.decls.filter((x) => x.year !== d.year);
-            owner.decls.push(normDecl({ ...d, file: { id, name: f.name, type: f.type || 'application/pdf', size: f.size } }));
-          });
-          declsDone.push(d.year);
-          continue;
-        }
-      } catch (e) { console.warn(e); }
-      // ¿Certificado de retenciones? Se guarda en su año (sustituye al que hubiera).
-      try {
-        const c = await readCertPdf(f);
-        if (c?.year) {
-          const id = uid();
-          await files.put(id, f);
-          change(() => {
-            owner.certs = owner.certs.filter((x) => x.year !== c.year);
-            owner.certs.push(normCert({ ...c, file: { id, name: f.name, type: f.type || 'application/pdf', size: f.size } }));
-          });
-          certsDone.push(c.year);
-          continue;
-        }
-      } catch (e) { console.warn(e); }
-      try { r = await readPayslipPdf(f); } catch (e) { console.warn(e); }
-      // Recibo en tabla por columnas (A3, Sage…): si cuadra con sus totales se guarda; si no, se revisa
-      if (!r || !r.year || !r.month) {
-        let tb = null;
-        try { tb = await readTablePayslipPdf(f); } catch (e) { console.warn(e); }
-        if (tb?.check && tb.year && tb.month) r = tb;
-        // (sin los conceptos, para poder corregir los importes en la ventana)
-        else if (tb) { review.push({ file: f, prefill: { ...tb, concepts: [], generic: true } }); continue; }
-      }
-      // Formato desconocido: lector general de totales, que se revisa antes de guardar
-      if (!r || !r.year || !r.month) {
-        let g = null;
-        try { g = await readGenericPayslipPdf(f); } catch (e) { console.warn(e); }
-        if (g) { review.push({ file: f, prefill: g }); continue; }
-      }
+    const doc = await readDoc(f);
+    if (doc.kind === 'bad') { if (!folder) review.push({ file: f, prefill: null, owner }); continue; }
+    let to = owner;
+    if (folder && data.profiles.length > 1) { const hits = await ownersOf(f, cache); if (hits.length === 1) [to] = hits; }
+    if (doc.kind === 'review') { review.push({ file: f, prefill: doc.r, owner: to }); continue; }
+    if (doc.kind === 'slip') { parsed.push({ f, r: doc.r, to }); continue; }
+    if (folder && to[doc.kind === 'decl' ? 'decls' : 'certs'].some((x) => x.year === doc.r.year && x.file)) {
+      skipped.push(`${doc.kind === 'decl' ? 'declaración' : 'certificado'} ${doc.r.year}`);
+      continue;
     }
-    if (!r || !r.year || !r.month) { review.push({ file: f, prefill: null }); continue; }
-    parsed.push({ f, r });
+    await storeYearDoc(f, doc, to);
+    (doc.kind === 'decl' ? declsDone : certsDone).push(doc.r.year);
   }
   if (parsed.length) {
     const fileIds = [];
@@ -2131,14 +2161,14 @@ async function importFiles(fileList, owner) {
       fileIds.push(id);
     }
     change(() => {
-      owner.slips = owner.slips.filter((x) => !x.demo); // los datos de ejemplo se quitan al subir las reales
-      parsed.forEach(({ f, r }, i) => {
+      parsed.forEach(({ f, r, to }, i) => {
+        to.slips = to.slips.filter((x) => !x.demo); // los datos de ejemplo se quitan al subir las reales
         // Si ya está con su desglose, no se duplica; si se metió a mano, la del PDF la sustituye.
-        const dup = owner.slips.find((x) => x.year === r.year && x.month === r.month && x.kind === r.kind);
+        const dup = to.slips.find((x) => x.year === r.year && x.month === r.month && x.kind === r.kind);
         if (dup?.concepts.length) { skipped.push(`${slipTitle(dup)}${dup.kind !== 'monthly' ? ` (${KINDS[dup.kind].toLowerCase()})` : ''}`); return; }
-        const s = normSlip({ ...r, file: { id: fileIds[i], name: f.name, type: f.type || 'application/pdf', size: f.size } });
-        if (dup) owner.slips = owner.slips.filter((x) => x !== dup);
-        owner.slips.push(s);
+        const s = normSlip({ ...r, file: docRef(fileIds[i], f) });
+        if (dup) to.slips = to.slips.filter((x) => x !== dup);
+        to.slips.push(s);
         done.push(s);
       });
     });
@@ -2151,7 +2181,8 @@ async function importFiles(fileList, owner) {
     done.length ? `${done.length === 1 ? 'Nómina guardada' : `${done.length} nóminas guardadas`}` : '',
     certsDone.length ? `certificado ${certsDone.join(', ')} guardado` : '',
     declsDone.length ? `declaración ${declsDone.join(', ')} guardada` : '',
-    skipped.length ? `ya estaban: ${skipped.join(', ')}` : '',
+    skipped.length ? (skipped.length > 3 ? `${skipped.length} ya estaban` : `ya estaban: ${skipped.join(', ')}`) : '',
+    folder && !done.length && !skipped.length && !review.length && !certsDone.length && !declsDone.length ? 'No hay nóminas en esa carpeta' : '',
   ].filter(Boolean).join(' · ');
   if (msg) showToast(msg, { warn: !done.length });
   if ((certsDone.length || declsDone.length) && !done.length) {
@@ -2161,7 +2192,7 @@ async function importFiles(fileList, owner) {
   else if (done.length) go('payslips', screen === 'payslips' ? null : 'forward');
   // Las que no tienen formato conocido (o no se pudieron leer) se revisan de una en una.
   for (const [i, item] of review.entries()) {
-    await new Promise((resolve) => openSlipSheet(null, owner, item.file, item.prefill, resolve, review.length > 1 ? `${i + 1} de ${review.length}` : ''));
+    await new Promise((resolve) => openSlipSheet(null, item.owner, item.file, item.prefill, resolve, review.length > 1 ? `${i + 1} de ${review.length}` : ''));
   }
 }
 
@@ -2184,7 +2215,10 @@ function openSlipSheet(existing = null, owner = currentProfile(), pendingFile = 
       <label class="add-btn file-pick main-pick">${icon('upload', 18)} <span>Elegir PDF de nóminas o certificados</span>
         <input type="file" class="multi-pick" accept="application/pdf,image/*" multiple hidden>
       </label>
-      <p class="muted small">Puedes elegir varios a la vez: se leen solos (mes, paga extra, empresa y todos los conceptos). El certificado de retenciones y la declaración de la Renta también se reconocen y van a su año. Si alguno no se puede leer, podrás meterlo a mano.</p>
+      ${canPickFolder ? `<label class="add-btn file-pick">${icon('documents', 18)} <span>Revisar una carpeta</span>
+        <input type="file" class="dir-pick" webkitdirectory hidden>
+      </label>` : ''}
+      <p class="muted small">Puedes elegir varios a la vez, o una carpeta entera (entran solo los que falten): se leen solos (mes, paga extra, empresa y todos los conceptos). El certificado de retenciones y la declaración de la Renta también se reconocen y van a su año. Si alguno no se puede leer, podrás meterlo a mano.</p>
       <p class="opt-label">O a mano</p>`}
       ${pendingFile && prefill ? `<p class="muted small">${prefill.table
         ? `«${esc(pendingFile.name)}» se ha leído por columnas, pero sus conceptos no cuadran del todo con los totales impresos. Revisa el mes y los importes antes de guardar.`
@@ -2233,6 +2267,12 @@ function openSlipSheet(existing = null, owner = currentProfile(), pendingFile = 
     if (!fl.length) return;
     closeSheet();
     importFiles(fl, owner);
+  });
+  q('.dir-pick')?.addEventListener('change', (e) => {
+    const fl = [...e.target.files].filter((f) => /\.pdf$/i.test(f.name) && !f.name.startsWith('.'));
+    closeSheet();
+    if (!fl.length) return void showToast('En esa carpeta no hay ningún PDF.', { warn: true });
+    importFiles(fl, owner, { folder: true });
   });
   q('.one-pick')?.addEventListener('change', (e) => {
     pickedFile = e.target.files[0] || null;
@@ -3852,6 +3892,7 @@ async function syncNow({ interactive = false } = {}) {
     syncError = '';
     saveSync();
     setTimeout(weeklyBackup, 0);
+    setTimeout(checkInbox, 0);
     if (link) setTimeout(() => refreshLink(), 0); // datos de UnderCTRL al día
     return true;
   } catch (err) {
@@ -3932,6 +3973,190 @@ function chooseSheet(title, text, options) {
   });
 }
 
+// ---------- Nóminas automáticas ----------
+// El programa del Mac InboxCTRL (común a las apps CTRL; ficha en inbox.json) vigila la carpeta de nóminas y deja las nuevas, cifradas con la
+// clave de la cuenta, en una bandeja de la nube. Aquí se recogen tras cada sincronización: se leen, se
+// guardan, se sube el resultado y solo entonces se quitan de la bandeja. Un turno en el servidor evita
+// que dos dispositivos abiertos a la vez guarden la misma.
+const PUSH_KEY = 'nominas:push';
+let pushState = load(PUSH_KEY, null); // { device, on, at }
+const savePush = () => save(PUSH_KEY, pushState);
+const deviceId = () => {
+  if (!pushState?.device) { pushState = { on: false, at: 0, ...pushState, device: hex(crypto.getRandomValues(new Uint8Array(16))) }; savePush(); }
+  return pushState.device;
+};
+let inboxBusy = false;
+const inboxLater = new Set(); // documentos que se dejaron sin revisar: se vuelven a ofrecer al abrir la app otra vez
+
+async function checkInbox() {
+  // Ni con la app bloqueada ni con una ventana abierta (se cerraría lo que se esté escribiendo)
+  if (!sync || inboxBusy || !unlocked || document.hidden || document.querySelector('.sheet-backdrop')) return;
+  inboxBusy = true;
+  const account = sync;
+  const done = [], ask = [];
+  const cache = new Map(); // DNI de cada persona, solo durante esta pasada
+  let taken = false;
+  try {
+    const items = (await syncCall('inbox-take', { device: deviceId() })).items.filter((x) => !inboxLater.has(x.id));
+    taken = items.length > 0;
+    const finished = [];
+    for (const it of items) {
+      const { blob } = await syncCall('inbox-get', { id: it.id });
+      const name = new TextDecoder().decode(await decryptBytes(it.name));
+      const f = new File([await decryptBytes(blob)], name, { type: 'application/pdf' });
+      const doc = await readDoc(f);
+      if (sync !== account) return;
+      if (doc.kind === 'bad') {
+        showToast(`«${name}» no parece una nómina: no se ha guardado.`, { warn: true });
+        finished.push(it.id);
+        continue;
+      }
+      // Con una sola persona sin PDF anteriores no hay con qué comparar: es suya
+      const hits = await ownersOf(f, cache);
+      const p = hits.length === 1 ? hits[0] : data.profiles.length === 1 && !cache.get(data.profiles[0].id).size ? data.profiles[0] : null;
+      if (!p || doc.kind === 'review') { ask.push({ id: it.id, f, doc, p }); continue; }
+      const label = await storeAuto(f, doc, p);
+      if (label) { done.push(label); cache.delete(p.id); }
+      finished.push(it.id);
+    }
+    // Primero la nube y después se vacía la bandeja: si algo falla, la nómina sigue ahí
+    if (!done.length || await flushSync()) for (const id of finished) await syncCall('inbox-done', { id });
+    for (const [i, x] of ask.entries()) {
+      let p = x.p ?? await chooseSheet('¿De quién es este documento?', `«${x.f.name}» ha llegado de la carpeta del Mac y no está claro a quién corresponde.`,
+        [...data.profiles.map((q) => ({ label: q.name, value: q })), { label: 'Decidirlo más tarde', value: null }]);
+      if (sync !== account) return;
+      if (!p) { inboxLater.add(x.id); continue; }
+      p = profileById(p.id) ?? p;
+      if (x.doc.kind === 'review') {
+        const before = p.slips.length;
+        await new Promise((resolve) => openSlipSheet(null, p, x.f, x.doc.r, resolve, ask.length > 1 ? `${i + 1} de ${ask.length}` : ''));
+        if (sync !== account) return;
+        if (p.slips.length <= before) { inboxLater.add(x.id); continue; }
+      } else {
+        const label = await storeAuto(x.f, x.doc, p);
+        if (label) done.push(label);
+      }
+      if (await flushSync()) await syncCall('inbox-done', { id: x.id });
+    }
+    if (done.length) {
+      render();
+      showToast(done.length === 1 ? `Guardado: ${done[0].text}` : `${done.length} documentos nuevos guardados`,
+        { action: { label: 'Ver', run: () => { viewId = done[0].p.id; save(LAST_VIEW_KEY, viewId); selYear = done[0].year; go(done.length === 1 && done[0].slip && findSlip(done[0].slip) ? `slip:${done[0].slip}` : done[0].slip ? 'payslips' : 'renta', 'forward'); } } });
+    }
+  } catch (err) {
+    console.warn('bandeja de nóminas', err);
+  } finally {
+    if (taken && sync) syncCall('inbox-free', { device: deviceId() }).catch(() => {});
+    inboxBusy = false;
+  }
+}
+// Guarda un documento ya leído. Devuelve qué se ha guardado, o null si ya estaba.
+async function storeAuto(f, doc, p) {
+  p = profileById(p.id) ?? p; // una sincronización a la vez puede haber renovado los datos
+  const who = data.profiles.length > 1 ? ` (${p.name})` : '';
+  const { year } = doc.r;
+  if (doc.kind !== 'slip') {
+    if (p[doc.kind === 'decl' ? 'decls' : 'certs'].some((x) => x.year === year && x.file)) return null;
+    await storeYearDoc(f, doc, p);
+    return { p, year, text: `${doc.kind === 'decl' ? 'declaración de la Renta' : 'certificado de retenciones'} de ${year}${who}` };
+  }
+  // Si ya está con su desglose, no se duplica; si se metió a mano, la del PDF la sustituye
+  const dup = p.slips.find((x) => x.year === year && x.month === doc.r.month && x.kind === doc.r.kind);
+  if (dup?.concepts.length) return null;
+  const id = uid();
+  await files.put(id, f);
+  const s = normSlip({ ...doc.r, file: docRef(id, f) });
+  p = profileById(p.id) ?? p;
+  change(() => { p.slips = [...p.slips.filter((x) => !x.demo && x !== dup), s]; });
+  openYears.add(String(year));
+  return { p, year, slip: s.id, text: `nómina de ${slipTitle(s)}${who}` };
+}
+// Sube los cambios pendientes ya (espera si hay otra sincronización en marcha). true si no queda nada por subir.
+async function flushSync() {
+  for (let i = 0; i < 3 && sync?.dirty; i++) {
+    for (let k = 0; syncBusy && k < 300; k++) await new Promise((r) => setTimeout(r, 100));
+    if (sync?.dirty) await syncNow();
+  }
+  return !!sync && !sync.dirty;
+}
+
+// Avisos: el push llega vacío y el texto lo pone sw.js. En el iPhone solo existen con la app instalada.
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+async function subscribePush() {
+  const { publicKey } = await syncCall('push-key');
+  const key = Uint8Array.from(atob(publicKey.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  // Una suscripción hecha con otra clave no serviría: se rehace
+  if (sub && toB64(sub.options.applicationServerKey) !== toB64(key)) { await sub.unsubscribe(); sub = null; }
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  await syncCall('push-sub', { device: deviceId(), sub: sub.toJSON() });
+  pushState = { ...pushState, on: true, at: Date.now() };
+  savePush();
+}
+function stopPush() {
+  if (!pushState?.on) return;
+  if (sync) syncCall('push-del', { device: pushState.device }).catch(() => {});
+  pushState = { ...pushState, on: false };
+  savePush();
+}
+// El sistema puede cambiar la suscripción: una vez al día se vuelve a mandar
+function refreshPush() {
+  if (!sync || !pushState?.on || !canPush() || Notification.permission !== 'granted' || Date.now() - pushState.at < 864e5) return;
+  subscribePush().catch((err) => console.warn('avisos', err));
+}
+
+function openAutoSheet() {
+  const back = newSheet();
+  const agoText = (t) => {
+    const m = Math.round((Date.now() - t) / 60000);
+    return m < 2 ? 'hace un momento' : m < 60 ? `hace ${m} min` : m < 48 * 60 ? `hace ${Math.round(m / 60)} h` : `el ${new Date(t).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}`;
+  };
+  let info = null, note = '';
+  const draw = () => {
+    const on = !!pushState?.on && canPush() && Notification.permission === 'granted';
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    back.innerHTML = `
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Nóminas automáticas">
+        <h2 class="sheet-title">Nóminas automáticas</h2>
+        <p class="muted small"><b>InboxCTRL</b>, el programa de tu Mac, vigila la carpeta donde guardas las nóminas. Cuando aparece una nueva, la cifra y la manda aquí: se lee y se guarda sola al abrir la app, en la persona que corresponda. También valen los certificados de retenciones y la declaración de la Renta.</p>
+        ${!sync ? `<p>Para usarlo hace falta la sincronización en la nube.</p>
+        <div class="choice-list"><button class="text-btn done-btn a-sync" type="button">Activar la nube</button>` : `
+        <p class="small a-mac">${!info ? 'Consultando…' : !info.seenAt ? 'El Mac aún no se ha conectado con esta cuenta: añade la conexión en InboxCTRL.' : `Mac: última conexión ${agoText(info.seenAt)}${info.lastAt ? ` · último documento recibido ${agoText(info.lastAt)}` : ''}${info.pending ? ` · ${info.pending} por recoger` : ''}`}</p>
+        <p class="small">Avisos en este dispositivo: <b>${on ? 'activados' : 'desactivados'}</b></p>
+        <p class="small muted a-note" role="status">${esc(note || (!canPush() ? (ios ? 'Para recibir avisos, añade la app a la pantalla de inicio (Compartir › Añadir a pantalla de inicio) y ábrela desde allí.' : 'Este navegador no admite avisos.')
+          : Notification.permission === 'denied' ? 'Las notificaciones están bloqueadas para PayCTRL: actívalas en los ajustes del dispositivo.' : ''))}</p>
+        <div class="choice-list">
+          ${on ? `<button class="text-btn done-btn a-test" type="button">Probar el aviso</button>
+          <button class="text-btn a-off" type="button">Desactivar avisos</button>`
+          : canPush() && Notification.permission !== 'denied' ? '<button class="text-btn done-btn a-on" type="button">Activar avisos</button>' : ''}
+          <button class="text-btn a-check" type="button">Buscar nóminas nuevas</button>`}
+          <button class="text-btn a-close" type="button">Cerrar</button>
+        </div>
+      </div>`;
+    const on$ = (sel, fn) => back.querySelector(sel)?.addEventListener('click', fn);
+    on$('.a-close', closeSheet);
+    on$('.a-sync', openSyncSheet);
+    on$('.a-check', async () => { closeSheet(); showToast('Buscando nóminas nuevas…'); inboxLater.clear(); if (!(await syncNow({ interactive: true }))) return; const { pending } = await syncCall('inbox-info').catch(() => ({})); if (pending === 0) showToast('No hay nóminas nuevas.'); });
+    on$('.a-off', () => { stopPush(); note = ''; draw(); });
+    on$('.a-on', async (e) => {
+      e.target.disabled = true;
+      try {
+        if (await Notification.requestPermission() === 'granted') { await subscribePush(); note = 'Listo: te avisaré cuando llegue una nómina.'; }
+        else note = 'No se ha dado permiso para las notificaciones.';
+      } catch (err) { console.warn(err); note = 'No se han podido activar los avisos. Inténtalo de nuevo con conexión.'; }
+      draw();
+    });
+    on$('.a-test', async () => {
+      try { note = (await syncCall('push-test', { device: deviceId() })).sent ? 'Aviso enviado: debería llegar en unos segundos.' : 'No se ha podido enviar. Desactiva los avisos y vuelve a activarlos.'; }
+      catch (err) { note = syncErrorText(err); }
+      draw();
+    });
+  };
+  draw();
+  if (sync) syncCall('inbox-info').then((x) => { info = x; }).catch(() => { info = { seenAt: null }; note = 'No se pudo conectar con la nube.'; }).then(() => { if (back.isConnected) draw(); });
+}
+
 // Pantalla de la cuenta: crear, entrar o ver el estado.
 function openSyncSheet() {
   const back = newSheet();
@@ -3965,6 +4190,7 @@ function openSyncSheet() {
     });
     back.querySelector('.s-logout').addEventListener('click', () => {
       if (!confirm('¿Desconectar este dispositivo? Los datos se quedan en él, pero dejarán de sincronizarse.')) return;
+      stopPush(); // este dispositivo deja de recibir avisos de la cuenta
       sync = null;
       saveSync();
       closeSheet();
@@ -4391,8 +4617,11 @@ if (effectiveLevel() === 'none') {
 } else autoEntry = false;
 // Con la nube activada: sincroniza al abrir y luego cada 3 minutos (solo con la app a la vista).
 if (sync) syncNow();
+refreshPush();
 setInterval(() => { if (sync && !document.hidden) syncNow(); }, SYNC_EVERY_MS);
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  // Al tocar un aviso con la app ya abierta: se recoge la nómina
+  navigator.serviceWorker.addEventListener('message', (e) => { if (e.data?.type === 'inbox') syncNow(); });
 }

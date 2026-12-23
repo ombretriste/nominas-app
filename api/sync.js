@@ -13,6 +13,17 @@
 //   POST /api/sync { action: 'file-get', user, auth, id }       -> { blob }
 //   POST /api/sync { action: 'file-list', user, auth }          -> { ids }
 //
+// Bandeja de documentos: el programa del Mac InboxCTRL deja aquí, cifradas, las nóminas nuevas de su carpeta;
+// la app las recoge al abrirse, las lee y las guarda. `id` = HMAC del PDF con la clave de cifrado.
+//   { action: 'inbox-put', id, blob, name, quiet? } -> { ok, dup, sent }   (avisa a los móviles si es nueva)
+//   { action: 'inbox-take', device }                -> { items: [{ id, name }] } | { busy } (turno de 2 min)
+//   { action: 'inbox-get', id }                     -> { blob }
+//   { action: 'inbox-done', id }                    -> { ok }   (se borra y no vuelve a entrar)
+//   { action: 'inbox-free', device }                -> { ok }   (suelta el turno)
+//   { action: 'inbox-info' }                        -> { pending, lastAt, seenAt }  (seenAt: último contacto del Mac)
+//   { action: 'inbox-hello' }                       -> { ok }   (el Mac dice que sigue vigilando)
+// Avisos push: { action: 'push-key' } · 'push-sub' { device, sub } · 'push-del' { device } · 'push-test' { device }
+//
 // `user` = SHA-256 del nombre de usuario y `auth` = clave derivada de la contraseña (PBKDF2),
 // ambos calculados en el dispositivo. El servidor solo guarda el SHA-256 de `auth`.
 // Almacenamiento: Upstash Redis (integración de Vercel), vía su API REST.
@@ -36,6 +47,11 @@ function findRedisEnv(env = process.env) {
 const { url: REDIS_URL, token: REDIS_TOKEN } = findRedisEnv();
 const MAX_BLOB = 2 * 1024 * 1024;
 const MAX_FILE = 3 * 1024 * 1024; // cada PDF cifrado (en base64)
+const INBOX_ID = /^[a-f0-9]{40}$/;
+const DEVICE = /^[a-f0-9]{32}$/;
+const MAX_INBOX = 150;         // documentos en espera por cuenta
+const MAX_DEVICES = 20;        // dispositivos con avisos por cuenta
+const TAKE_S = 120;            // turno para recoger: evita que dos dispositivos guarden el mismo documento
 const FILE_ID = /^[a-z0-9]{6,40}$/;
 const MAX_FAILS = 10;          // intentos fallidos de contraseña…
 const FAIL_WINDOW_S = 15 * 60; // …por cada 15 minutos
@@ -54,6 +70,8 @@ local rev = tonumber(redis.call('HGET', KEYS[1], 'rev') or '0')
 if rev ~= tonumber(ARGV[1]) then return {0, rev} end
 redis.call('HSET', KEYS[1], 'blob', ARGV[2], 'rev', rev + 1, 'at', ARGV[3])
 return {1, rev + 1}`;
+
+const push = require('./_push.js');
 
 async function redis(...command) {
   const res = await fetch(REDIS_URL, {
@@ -218,6 +236,80 @@ module.exports = async (req, res) => {
     if (action === 'file-list') {
       return res.status(200).json({ ids: (await redis('SMEMBERS', filesKey)) || [] });
     }
+
+    // ----- Bandeja de documentos (las deja el Mac, cifradas) -----
+    const inKey = `nom:inbox:${user}`;           // hash id -> { name, at }
+    const seenKey = `nom:inboxseen:${user}`;     // ids ya recogidos: no vuelven a entrar
+    const infoKey = `nom:inboxinfo:${user}`;
+    const lockKey = `nom:inboxlock:${user}`;
+    const pushKey = `nom:push:${user}`;          // hash dispositivo -> suscripción
+    const subject = `https://${req.headers?.host || 'nominas-app-rho.vercel.app'}`;
+    const { id, device } = body;
+    const needId = ['inbox-put', 'inbox-get', 'inbox-done'].includes(action);
+    const needDevice = ['inbox-take', 'inbox-free', 'push-sub', 'push-del', 'push-test'].includes(action);
+    if ((needId && !INBOX_ID.test(id || '')) || (needDevice && !DEVICE.test(device || ''))) return res.status(400).json({ error: 'bad-request' });
+
+    if (action === 'inbox-put') {
+      const { blob, name } = body;
+      if (typeof blob !== 'string' || !blob || blob.length > MAX_FILE || typeof name !== 'string' || !name || name.length > 1000) return res.status(400).json({ error: 'bad-request' });
+      await redis('HSET', infoKey, 'seenAt', Date.now());
+      if (await redis('SISMEMBER', seenKey, id) || await redis('HEXISTS', inKey, id)) return res.status(200).json({ ok: true, dup: true, sent: 0 });
+      if (Number(await redis('HLEN', inKey)) >= MAX_INBOX) return res.status(409).json({ error: 'inbox-full' });
+      await redis('SET', `${inKey}:${id}`, blob);
+      await redis('HSET', inKey, id, JSON.stringify({ name, at: Date.now() }));
+      await redis('HSET', infoKey, 'lastAt', Date.now());
+      const sent = body.quiet ? 0 : await push.notify(redis, pushKey, subject);
+      return res.status(200).json({ ok: true, dup: false, sent });
+    }
+    if (action === 'inbox-hello') {
+      await redis('HSET', infoKey, 'seenAt', Date.now());
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'inbox-info') {
+      const [lastAt, seenAt] = await redis('HMGET', infoKey, 'lastAt', 'seenAt');
+      return res.status(200).json({ pending: Number(await redis('HLEN', inKey)) || 0, lastAt: Number(lastAt) || null, seenAt: Number(seenAt) || null });
+    }
+    if (action === 'inbox-take') {
+      if (!Number(await redis('HLEN', inKey))) return res.status(200).json({ items: [] });
+      const got = await redis('SET', lockKey, device, 'NX', 'EX', TAKE_S);
+      if (!got) {
+        if (await redis('GET', lockKey) !== device) return res.status(200).json({ busy: true, items: [] });
+        await redis('EXPIRE', lockKey, TAKE_S);
+      }
+      const flat = (await redis('HGETALL', inKey)) || [];
+      const items = [];
+      for (let i = 0; i < flat.length; i += 2) items.push({ id: flat[i], ...JSON.parse(flat[i + 1]) });
+      return res.status(200).json({ items: items.sort((a, b) => a.at - b.at) });
+    }
+    if (action === 'inbox-get') {
+      const blob = await redis('GET', `${inKey}:${id}`);
+      if (!blob) return res.status(404).json({ error: 'not-found' });
+      return res.status(200).json({ blob });
+    }
+    if (action === 'inbox-done') {
+      await redis('SADD', seenKey, id);
+      await redis('HDEL', inKey, id);
+      await redis('DEL', `${inKey}:${id}`);
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'inbox-free') {
+      if (await redis('GET', lockKey) === device) await redis('DEL', lockKey);
+      return res.status(200).json({ ok: true });
+    }
+
+    // ----- Avisos push -----
+    if (action === 'push-key') return res.status(200).json({ publicKey: (await push.vapidKeys(redis)).publicKey });
+    if (action === 'push-sub') {
+      if (!push.validSub(body.sub)) return res.status(400).json({ error: 'bad-sub' });
+      if (!(await redis('HEXISTS', pushKey, device)) && Number(await redis('HLEN', pushKey)) >= MAX_DEVICES) return res.status(409).json({ error: 'too-many-devices' });
+      await redis('HSET', pushKey, device, JSON.stringify({ endpoint: body.sub.endpoint }));
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'push-del') {
+      await redis('HDEL', pushKey, device);
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'push-test') return res.status(200).json({ sent: await push.notify(redis, pushKey, subject, device) });
 
     return res.status(400).json({ error: 'bad-action' });
   } catch (err) {
