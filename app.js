@@ -2,7 +2,7 @@
 
 // ---------- Configuración ----------
 // Versión de la app (se ve en la pantalla de inicio). Arreglos y ajustes: 1.0.x; novedades: 1.x.0.
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '2.4.2';
 // Uso de la app en Vercel Analytics: es una sola página, así que cada función se cuenta como una
 // página virtual. Solo se envía el nombre de la función, nunca datos de la app.
 const track = (path) => { try { window.va?.('pageview', { path }); } catch (_) { /* sin analítica */ } };
@@ -708,10 +708,59 @@ function normDecl(d) {
   };
 }
 
+// Fecha de presentación (AAAA-MM-DD), si el PDF la trae
+function declDate(t) {
+  const p = t.match(/(\d{2})-(\d{2})-(\d{4})\s+a las\s+\d{1,2}[:.]\d{2}/);
+  return p ? `${p[3]}-${p[2]}-${p[1]}` : '';
+}
+// Impreso del programa PADRE (ejercicios 2013 y 2014): en el texto, etiquetas, casillas e importes salen
+// desordenados, así que se lee por posición. Cada importe acaba siempre a la misma distancia a la derecha
+// de su número de casilla. La numeración es la de cada año. En «ganancias» se suman las de la base
+// general (las de hasta un año, entonces) y las del ahorro.
+const PADRE_BOXES = {
+  2013: { gross: '001', especie: '002', iac: '003', pp: '006', ingresosTrabajo: '009', ss: '010', union: '011', rnTrabajo: '020',
+    capital: '371', ganancias: ['368', '361'], ppRed: '404', blg: '415', bla: '419', cie: '465', cia: '466', cle: '492', cla: '493',
+    cuotaLiq: '504', retTrabajo: '512', pagosCuenta: '524', cuotaDif: '525', result: '530', minE: '433', minA: '438' },
+  2014: { gross: '001', especie: '002', iac: '003', pp: '006', ingresosTrabajo: '010', ss: '011', union: '012', rnTrabajo: '021',
+    capital: '415', ganancias: ['402', '398'], ppRed: '481', blg: '490', bla: '495', cie: '545', cia: '546', cle: '570', cla: '571',
+    cuotaLiq: '582', retTrabajo: '590', pagosCuenta: '601', cuotaDif: '605', result: '610', minE: '515', minA: '516' },
+};
+async function readPadreDecl(file, year) {
+  const boxes = {}, v = {}, b = {};
+  for (const items of await pdfItems(file)) {
+    const nums = items.filter((it) => /^\d{3}$/.test(it.s));
+    const amounts = items.filter((it) => /^-?\d{1,3}(?:\.\d{3})*,\d{2}$/.test(it.s));
+    for (const a of amounts) {
+      const right = (n) => a.x + a.w - n.x; // lo normal son unos 91 puntos (en alguna casilla, menos)
+      const box = nums.filter((n) => right(n) > 60 && right(n) < 98 && n.y - a.y > -1 && n.y - a.y < 5)
+        .sort((m, n) => Math.abs(right(m) - 91) - Math.abs(right(n) - 91))[0];
+      if (box) boxes[box.s] ??= pdfNum(a.s);
+    }
+    // Tipos medios: van sin número de casilla, el estatal a la izquierda y el autonómico a la derecha
+    const tm = items.find((it) => /^Tipos medios de gravamen/.test(it.s));
+    if (tm) {
+      const [e, c] = amounts.filter((a) => Math.abs(a.y - tm.y) < 5).sort((x, y) => x.x - y.x);
+      if (e && c) { v.tme = pdfNum(e.s); v.tma = pdfNum(c.s); }
+    }
+  }
+  for (const [key, box] of Object.entries(PADRE_BOXES[year])) {
+    const found = [box].flat().filter((n) => boxes[n] != null);
+    if (!found.length) continue;
+    v[key] = round2(sumBy(found, (n) => boxes[n]));
+    [b[key]] = found;
+  }
+  return { v, b };
+}
+
 // Devuelve { year, presented, draft, v, b } o null si el PDF no es una declaración de la Renta.
 async function readDeclPdf(file) {
   const t = await pdfText(file);
   if (/Certificado de retenciones/i.test(t)) return null;
+  const padre = t.match(/\bPADRE (2013|2014) Impuesto sobre la Renta de las Personas F[ií]sicas/)?.[1];
+  if (padre) {
+    const { v, b } = await readPadreDecl(file, padre);
+    if (v.gross != null && (v.cie != null || v.blg != null || v.result != null)) return { year: Number(padre), presented: declDate(t), draft: false, v, b };
+  }
   if (!/Renta de las Personas F[ií]sicas|I\.R\.P\.F\./i.test(t) || !/Modelo|MODELO|BORRADOR DE DECLARACI/.test(t)) return null;
   const AMT = /-?\d{1,3}(?:\.\d{3})*,\d{2}/;
   const v = {}, b = {};
@@ -740,8 +789,7 @@ async function readDeclPdf(file) {
   if (py) v.perdidasYear = Number(py[1]);
   const year = Number((t.match(/Modelo\s*100\s+Ejercicio\s+(\d{4})/i) ?? t.match(/I\.R\.P\.F\.\s+EJERCICIO\s+(\d{4})/)
     ?? t.match(/\bEjercicio\s*(20\d{2})\b/i) ?? t.match(/ejercicio (20\d{2}) de la que se derive/i))?.[1]) || null;
-  const p = t.match(/(\d{2})-(\d{2})-(\d{4})\s+a las\s+\d{1,2}[:.]\d{2}/);
-  return { year, presented: p ? `${p[3]}-${p[2]}-${p[1]}` : '', draft: /BORRADOR DE DECLARACI/.test(t), v, b };
+  return { year, presented: declDate(t), draft: /BORRADOR DE DECLARACI/.test(t), v, b };
 }
 const dv = (d, ...keys) => round2(keys.reduce((a, k) => a + (d.v[k] || 0), 0));
 const dhas = (d, ...keys) => keys.some((k) => d.v[k] != null);
@@ -2100,6 +2148,9 @@ async function readDoc(f) {
   const g = await attempt(readGenericPayslipPdf);
   return g ? { kind: 'review', r: g } : { kind: 'bad' };
 }
+// ¿Está ya el documento de ese año? Una declaración presentada sí sustituye a un borrador o copia sin presentar
+const hasYearDoc = (p, { kind, r }) => p[kind === 'decl' ? 'decls' : 'certs']
+  .some((x) => x.year === r.year && x.file && !(kind === 'decl' && r.presented && !x.presented));
 // Declaración o certificado: se guarda en su año y sustituye al que hubiera
 async function storeYearDoc(f, { kind, r }, owner) {
   const id = uid();
@@ -2154,7 +2205,7 @@ async function importFiles(fileList, owner, { folder = false } = {}) {
     if (folder && data.profiles.length > 1) { const hits = await ownersOf(f, cache); if (hits.length === 1) [to] = hits; }
     if (doc.kind === 'review') { review.push({ file: f, prefill: doc.r, owner: to }); continue; }
     if (doc.kind === 'slip') { parsed.push({ f, r: doc.r, to }); continue; }
-    if (folder && to[doc.kind === 'decl' ? 'decls' : 'certs'].some((x) => x.year === doc.r.year && x.file)) {
+    if (folder && hasYearDoc(to, doc)) {
       skipped.push(`${doc.kind === 'decl' ? 'declaración' : 'certificado'} ${doc.r.year}`);
       continue;
     }
@@ -4095,7 +4146,7 @@ async function storeAuto(f, doc, p) {
   // Lo que llega solo no se deshace (la bandeja ya se habrá vaciado): si sobra, se borra a mano
   const noUndo = () => { undoStack.length = 0; updateUndoBtn(); };
   if (doc.kind !== 'slip') {
-    if (p[doc.kind === 'decl' ? 'decls' : 'certs'].some((x) => x.year === year && x.file)) return null;
+    if (hasYearDoc(p, doc)) return null;
     await storeYearDoc(f, doc, p);
     noUndo();
     return { p, year, text: `${doc.kind === 'decl' ? 'declaración de la Renta' : 'certificado de retenciones'} de ${year}${who}` };
