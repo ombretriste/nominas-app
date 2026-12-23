@@ -2,7 +2,7 @@
 
 *by OmT Finance* · nombre provisional
 
-Versión **2.4.3**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
+Versión **2.4.4**. Las correcciones y ajustes suben el último número; las novedades, el del medio.
 
 Web app (PWA) para guardar todas tus nóminas, con la misma estructura y estética que UnderCTRL pero en verde jade (turquesa–esmeralda–lima).
 
@@ -49,7 +49,7 @@ Web app (PWA) para guardar todas tus nóminas, con la misma estructura y estéti
 
 1. **Vercel**: *Add New → Project*, importa el repositorio `nominas-app` y pulsa *Deploy* (Framework: *Other*, sin comando de build).
 2. **Nube**: en el proyecto → **Storage** → conecta la misma base **Upstash for Redis** que UnderCTRL (o una nueva). Las claves no se mezclan (`nom:` frente a `fin:`). Vuelve a desplegar.
-3. Para comprobarlo, abre `https://<tu-app>.vercel.app/api/sync` en el navegador: debe decir `"configured": true`. Si dice `false`, la lista `vars` muestra qué variables de base de datos ve el servidor (solo nombres). Sirve cualquier par `…REST_API_URL` / `…REST_API_TOKEN`, tenga el prefijo que tenga.
+3. Para comprobarlo, abre `https://<tu-app>.vercel.app/api/sync` en el navegador: debe decir `"configured": true`. Si dice `false`, faltan en Vercel las variables de la base de datos. Sirve cualquier par `…REST_API_URL` / `…REST_API_TOKEN`, tenga el prefijo que tenga.
 4. Si en UnderCTRL cambiaste la clave de registro con la variable `SIGNUP_CODE`, ponla también aquí.
 
 ## Analítica
@@ -59,6 +59,6 @@ Vercel Web Analytics (se activa en la pestaña Analytics del proyecto de Vercel,
 ## Seguridad
 
 - **En el dispositivo**: los datos y los PDF están en el almacenamiento del navegador sin cifrar; el bloqueo (Face ID, código o ninguno) es una barrera de interfaz, como en UnderCTRL.
-- **En la nube**: cifrado de extremo a extremo (PBKDF2 310.000 iteraciones + AES-256-GCM); el servidor solo guarda bloques ilegibles y el SHA-256 de la clave de acceso, con límite de intentos. El vínculo con UnderCTRL exige las credenciales de las dos cuentas.
+- **En la nube**: cifrado de extremo a extremo (PBKDF2 310.000 iteraciones + AES-256-GCM); el servidor solo guarda bloques ilegibles y el SHA-256 de la clave de acceso, con límite de intentos por conexión (`api/_guard.js`): los fallos de otros no bloquean a quien ya ha entrado desde la suya. El vínculo con UnderCTRL exige las credenciales de las dos cuentas.
 - **CSP** (`vercel.json`): solo se ejecutan scripts propios y no hay conexiones a otros dominios, así que un texto malicioso dentro de un PDF no puede ejecutar código ni enviar datos fuera.
 - **PDF**: se leen y se muestran (el visor los dibuja con pdf.js en lienzos, página a página, porque Safari no muestra bien los PDF dentro de la página) con pdf.js sin `eval` (mitigación de CVE-2024-4367); los textos leídos se escapan siempre al mostrarse, y los identificadores y colores de los datos (copia importada, nube) se validan al cargar.
