@@ -3205,6 +3205,11 @@ body { overflow-x: clip; }
 @media (min-width: 700px) { .menu-sub .menu-item { padding: 12px 14px 12px 52px; } }
 @media (prefers-reduced-motion: reduce) { .menu-sub, .menu-chev { transition: none; } }
 
+/* Entrada: nombre en negrita, como las otras apps (el estilo OmT sigue con letra fina) */
+:root[data-ui="apple"] .bm-omt, :root[data-ui="apple"] .bm-omt b { font-weight: 700; }
+:root[data-ui="apple"] .bm-omt { letter-spacing: .005em; line-height: 1.05; }
+:root[data-ui="apple"] .bm-by { font-weight: 500; }
+
 /* >>> iPad: letras más grandes (generado por tools/ipad-scale.py; no editar a mano) */
 @media (min-width: 700px) { body { font-size: 19.2px; } }
 @media (min-width: 700px) { button { font: inherit; } }
